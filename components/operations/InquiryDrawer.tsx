@@ -534,12 +534,12 @@ function DrawerBody({
                   </div>
                 </form>
               ) : (
-                <div className="agform">
+                <div className="dgrid">
                   <div><div className="lbl">Customer</div><div>{customerName}</div></div>
                   <div><div className="lbl">Route</div><div className="lane">{route || '—'}</div></div>
-                  <div><div className="lbl">Email</div><div>{enquiry?.client_email || '—'}</div></div>
+                  <div><div className="lbl">Email</div><div className="mail">{enquiry?.client_email || '—'}</div></div>
                   <div><div className="lbl">Deadline</div><div>{enquiry?.deadline ? formatUkDate(enquiry.deadline) : '—'}</div></div>
-                  <div style={{ gridColumn: '1 / -1' }}><div className="lbl">Shipment</div><div className="qtext">{inquiry.requirement}</div></div>
+                  <div className="full"><div className="lbl">Shipment</div><div className="qtext">{inquiry.requirement}</div></div>
                 </div>
               )}
             </div>
