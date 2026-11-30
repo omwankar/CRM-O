@@ -22,6 +22,7 @@ export function OperationsPipelineApp() {
   const [tab, setTab] = useState<OpsTab>('inquiries');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [personId, setPersonId] = useState<string | null>(null);
+  const [shelf, setShelf] = useState<'live' | 'sent' | 'closed'>('live');
   const [activityPerson, setActivityPerson] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
@@ -43,6 +44,9 @@ export function OperationsPipelineApp() {
   const needle = search.trim().toLowerCase();
   const visible = useMemo(() => {
     return (data?.inquiries || []).filter((inquiry) => {
+      if (shelf === 'sent' && inquiry.column !== 'quote_sent') return false;
+      if (shelf === 'closed' && inquiry.column !== 'closed') return false;
+      if (shelf === 'live' && (inquiry.column === 'quote_sent' || inquiry.column === 'closed')) return false;
       if (personId && !inquiry.operators.some((operator) => operator.user_id === personId)) return false;
       if (!needle) return true;
       const hay = [
@@ -58,7 +62,7 @@ export function OperationsPipelineApp() {
         .toLowerCase();
       return hay.includes(needle);
     });
-  }, [data?.inquiries, personId, needle]);
+  }, [data?.inquiries, personId, needle, shelf]);
 
   if (authLoading) {
     return (
@@ -102,13 +106,21 @@ export function OperationsPipelineApp() {
                 onPerson={setPersonId}
                 meId={user?.id}
                 allCount={(data?.inquiries || []).filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent').length}
+                sentCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'quote_sent').length}
+                closedCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'closed').length}
+                shelf={shelf}
+                onShelf={setShelf}
                 onAddFromCrm={() => setSettings(true)}
               />
               {isLoading ? (
                 <div className="empty"><h3>Loading…</h3></div>
               ) : (
                 <Board
-                  title={focusPerson ? `${focusPerson.full_name}'s inquiries` : 'All inquiries'}
+                  title={
+                    shelf === 'sent' ? 'Quote sent'
+                      : shelf === 'closed' ? 'Closed'
+                        : focusPerson ? `${focusPerson.full_name}'s inquiries` : 'All inquiries'
+                  }
                   search={search}
                   onSearch={setSearch}
                   inquiries={visible}
@@ -116,8 +128,6 @@ export function OperationsPipelineApp() {
                   onOpen={setSelectedId}
                   onNew={() => setCreating(true)}
                   isManager={isSuperAdmin}
-                  personId={personId}
-                  onClearPerson={() => setPersonId(null)}
                 />
               )}
             </>

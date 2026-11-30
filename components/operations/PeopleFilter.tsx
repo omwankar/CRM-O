@@ -6,6 +6,10 @@ export function PeopleFilter({
   onPerson,
   meId,
   allCount,
+  sentCount,
+  closedCount,
+  shelf,
+  onShelf,
   onAddFromCrm,
 }: {
   people: Array<{ user_id: string; full_name: string; open_count: number; rates_awaited: number }>;
@@ -13,11 +17,15 @@ export function PeopleFilter({
   onPerson: (id: string | null) => void;
   meId?: string;
   allCount: number;
+  sentCount: number;
+  closedCount: number;
+  shelf: 'live' | 'sent' | 'closed';
+  onShelf: (shelf: 'live' | 'sent' | 'closed') => void;
   onAddFromCrm?: () => void;
 }) {
   return (
     <div className="strip">
-      <button type="button" className="wk" aria-pressed={!personId} onClick={() => onPerson(null)}>
+      <button type="button" className="wk" aria-pressed={!personId && shelf === 'live'} onClick={() => { onPerson(null); onShelf('live'); }}>
         <span className="av" style={{ background: '#1E3F8C', fontSize: 9 }}>All</span>
         <div className="nm">All inquiries</div>
         <div className="ct">
@@ -38,7 +46,10 @@ export function PeopleFilter({
           type="button"
           className="wk"
           aria-pressed={personId === person.user_id}
-          onClick={() => onPerson(personId === person.user_id ? null : person.user_id)}
+          onClick={() => {
+            onShelf('live');
+            onPerson(personId === person.user_id ? null : person.user_id);
+          }}
         >
           <Avatar name={person.full_name} />
           <div className="nm">
@@ -51,6 +62,32 @@ export function PeopleFilter({
           </div>
         </button>
       ))}
+      <button
+        type="button"
+        className="wk shelf sent"
+        aria-pressed={shelf === 'sent'}
+        onClick={() => { onPerson(null); onShelf(shelf === 'sent' ? 'live' : 'sent'); }}
+      >
+        <span className="av" style={{ background: '#17663D', fontSize: 10 }}>QS</span>
+        <div className="nm">Quote sent</div>
+        <div className="ct">
+          <span className="big">{sentCount}</span>
+          filed, not on the live board
+        </div>
+      </button>
+      <button
+        type="button"
+        className="wk shelf closed"
+        aria-pressed={shelf === 'closed'}
+        onClick={() => { onPerson(null); onShelf(shelf === 'closed' ? 'live' : 'closed'); }}
+      >
+        <span className="av" style={{ background: '#5F5644', fontSize: 10 }}>CL</span>
+        <div className="nm">Closed</div>
+        <div className="ct">
+          <span className="big">{closedCount}</span>
+          filed, not on the live board
+        </div>
+      </button>
     </div>
   );
 }

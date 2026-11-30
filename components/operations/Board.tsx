@@ -34,8 +34,6 @@ export function Board({
   onOpen,
   onNew,
   isManager,
-  personId,
-  onClearPerson,
 }: {
   title: string;
   search: string;
@@ -45,8 +43,6 @@ export function Board({
   onOpen: (id: string) => void;
   onNew?: () => void;
   isManager?: boolean;
-  personId?: string | null;
-  onClearPerson?: () => void;
 }) {
   const [mode, setMode] = useState<LayoutMode>('list');
   const [sort, setSort] = useState<'new' | 'old'>('new');
@@ -67,14 +63,12 @@ export function Board({
     () => dated.filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent'),
     [dated],
   );
-  const sent = useMemo(() => dated.filter((inquiry) => inquiry.column === 'quote_sent'), [dated]);
-  const closed = useMemo(() => dated.filter((inquiry) => inquiry.column === 'closed'), [dated]);
-
   const listed = useMemo(() => {
+    if (!active.length) return dated;
     if (listStatus === 'open') return active.filter((inquiry) => inquiry.column !== 'best_selected');
     if (listStatus === 'best') return active.filter((inquiry) => inquiry.column === 'best_selected');
     return active;
-  }, [active, listStatus]);
+  }, [active, dated, listStatus]);
 
   if (!inquiries.length && isManager && !search) {
     return (
@@ -141,7 +135,7 @@ export function Board({
         {listDate === 'pick' ? (
           <input className="field sel" id="lsDay" type="date" value={listDay} onChange={(event) => setListDay(event.target.value)} aria-label="Inquiry date" />
         ) : null}
-        {mode === 'list' ? (
+        {mode === 'list' && active.length ? (
           <label className="chk" htmlFor="lsStatus">
             Status{' '}
             <select className="field sel" id="lsStatus" value={listStatus} onChange={(event) => setListStatus(event.target.value)}>
@@ -151,16 +145,9 @@ export function Board({
             </select>
           </label>
         ) : null}
-        {isManager && personId ? (
-          <button className="btn sm ghost" type="button" onClick={onClearPerson}>Show everyone</button>
-        ) : null}
-        <span className="spacer" />
-        <span className="hint">#1 = oldest open inquiry · colour shows age: green new, amber 2–3 days, red 4+ days</span>
       </div>
 
-      {mode === 'list' ? (
-        <InquiryList rows={listed} total={active.length} selectedId={selectedId} onOpen={onOpen} />
-      ) : (
+      {mode === 'board' && active.length ? (
         <div className="board">
           {COLUMNS.map((column) => (
             <BoardColumn
@@ -174,55 +161,8 @@ export function Board({
             />
           ))}
         </div>
-      )}
-
-      <div className="archive">
-        <ArchivePanel title="Quote sent" empty="Quotes sent to the customer land here" rows={sent} selectedId={selectedId} onOpen={onOpen} />
-        <ArchivePanel title="Closed" empty="Closed inquiries land here" rows={closed} selectedId={selectedId} onOpen={onOpen} />
-      </div>
-    </div>
-  );
-}
-
-function ArchivePanel({
-  title,
-  empty,
-  rows,
-  selectedId,
-  onOpen,
-}: {
-  title: string;
-  empty: string;
-  rows: PipelineInquiry[];
-  selectedId: string | null;
-  onOpen: (id: string) => void;
-}) {
-  return (
-    <div className="arch">
-      <div className="arch-h">
-        <h3>{title}</h3>
-        <span className="n">{rows.length}</span>
-      </div>
-      {rows.length ? (
-        <div className="arch-grid">
-          {rows.map((inquiry) => {
-            const best = inquiry.sends.find((send) => send.is_best);
-            return (
-              <button
-                key={inquiry.id}
-                type="button"
-                className={`arch-item${selectedId === inquiry.id ? ' cur' : ''}`}
-                onClick={() => onOpen(inquiry.id)}
-              >
-                <span className="mono lid">{inquiry.enquiry_number}</span>
-                <span className="arch-name">{inquiry.prospect_name || inquiry.title || '—'}</span>
-                <span className="hint">{best ? best.agent_name : inquiry.outcome || '—'}</span>
-              </button>
-            );
-          })}
-        </div>
       ) : (
-        <p className="colempty">{empty}</p>
+        <InquiryList rows={listed} total={listed.length} selectedId={selectedId} onOpen={onOpen} />
       )}
     </div>
   );
@@ -296,7 +236,7 @@ function InquiryList({
                     <td><span className="mono lid">{inquiry.enquiry_number}</span></td>
                     <td><AgePill createdAt={inquiry.created_at} closed={inquiry.column === 'closed'} /></td>
                     <td>{inquiry.prospect_name || inquiry.title || '—'}</td>
-                    <td>{route || '—'}</td>
+                    <td className="routecell">{route || '—'}</td>
                     <td><AvatarStack names={inquiry.operators.map((operator) => operator.full_name)} /></td>
                     <td><StatusPill column={inquiry.column} /></td>
                     <td className="num">{inquiry.rates_sent ? `${inquiry.rates_received}/${inquiry.rates_sent}` : '—'}</td>

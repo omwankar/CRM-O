@@ -130,6 +130,16 @@ html:has(.ops-standalone) body {
   border: 1px solid var(--line) !important;
 }
 
+.ops .wk.shelf.sent {
+  background: var(--ok-soft) !important;
+  border-color: var(--ok) !important;
+}
+
+.ops .wk.shelf.closed {
+  background: #f3eee0 !important;
+  border-color: var(--faint) !important;
+}
+
 .ops .col {
   background: var(--sunk) !important;
   border: 1px solid var(--line-soft) !important;
