@@ -53,7 +53,6 @@ export function Board({
   const [listDate, setListDate] = useState<DateFilter>('all');
   const [listDay, setListDay] = useState('');
   const [listStatus, setListStatus] = useState('all');
-  const [showClosed, setShowClosed] = useState(false);
 
   const dated = useMemo(() => {
     const next = inquiries.filter((inquiry) => inDate(inquiry, listDate, listDay));
@@ -64,13 +63,18 @@ export function Board({
     return next;
   }, [inquiries, listDate, listDay, sort]);
 
+  const active = useMemo(
+    () => dated.filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent'),
+    [dated],
+  );
+  const sent = useMemo(() => dated.filter((inquiry) => inquiry.column === 'quote_sent'), [dated]);
+  const closed = useMemo(() => dated.filter((inquiry) => inquiry.column === 'closed'), [dated]);
+
   const listed = useMemo(() => {
-    if (listStatus === 'all') return dated;
-    if (listStatus === 'closed') return dated.filter((inquiry) => inquiry.column === 'closed');
-    if (listStatus === 'open') return dated.filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'best_selected');
-    if (listStatus === 'best') return dated.filter((inquiry) => inquiry.column === 'best_selected');
-    return dated;
-  }, [dated, listStatus]);
+    if (listStatus === 'open') return active.filter((inquiry) => inquiry.column !== 'best_selected');
+    if (listStatus === 'best') return active.filter((inquiry) => inquiry.column === 'best_selected');
+    return active;
+  }, [active, listStatus]);
 
   if (!inquiries.length && isManager && !search) {
     return (
@@ -141,17 +145,12 @@ export function Board({
           <label className="chk" htmlFor="lsStatus">
             Status{' '}
             <select className="field sel" id="lsStatus" value={listStatus} onChange={(event) => setListStatus(event.target.value)}>
-              <option value="all">All</option>
+              <option value="all">On the board</option>
               <option value="open">Still open</option>
               <option value="best">Best selected</option>
-              <option value="closed">All closed</option>
             </select>
           </label>
-        ) : (
-          <label className="chk" htmlFor="cl">
-            <input id="cl" type="checkbox" checked={showClosed} onChange={(event) => setShowClosed(event.target.checked)} /> Show closed
-          </label>
-        )}
+        ) : null}
         {isManager && personId ? (
           <button className="btn sm ghost" type="button" onClick={onClearPerson}>Show everyone</button>
         ) : null}
@@ -160,34 +159,70 @@ export function Board({
       </div>
 
       {mode === 'list' ? (
-        <InquiryList rows={listed} total={inquiries.length} selectedId={selectedId} onOpen={onOpen} />
+        <InquiryList rows={listed} total={active.length} selectedId={selectedId} onOpen={onOpen} />
       ) : (
-        <>
-          <div className="board">
-            {COLUMNS.map((column) => (
-              <BoardColumn
-                key={column.id}
-                label={column.label}
-                bar={column.bar}
-                empty={column.empty}
-                inquiries={dated.filter((inquiry) => inquiry.column === column.id)}
-                selectedId={selectedId}
-                onOpen={onOpen}
-              />
-            ))}
-            {showClosed ? (
-              <BoardColumn
-                label="Closed"
-                bar="var(--line)"
-                empty="None"
-                inquiries={dated.filter((inquiry) => inquiry.column === 'closed')}
-                selectedId={selectedId}
-                onOpen={onOpen}
-                showRanks={false}
-              />
-            ) : null}
-          </div>
-        </>
+        <div className="board">
+          {COLUMNS.map((column) => (
+            <BoardColumn
+              key={column.id}
+              label={column.label}
+              bar={column.bar}
+              empty={column.empty}
+              inquiries={active.filter((inquiry) => inquiry.column === column.id)}
+              selectedId={selectedId}
+              onOpen={onOpen}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="archive">
+        <ArchivePanel title="Quote sent" empty="Quotes sent to the customer land here" rows={sent} selectedId={selectedId} onOpen={onOpen} />
+        <ArchivePanel title="Closed" empty="Closed inquiries land here" rows={closed} selectedId={selectedId} onOpen={onOpen} />
+      </div>
+    </div>
+  );
+}
+
+function ArchivePanel({
+  title,
+  empty,
+  rows,
+  selectedId,
+  onOpen,
+}: {
+  title: string;
+  empty: string;
+  rows: PipelineInquiry[];
+  selectedId: string | null;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <div className="arch">
+      <div className="arch-h">
+        <h3>{title}</h3>
+        <span className="n">{rows.length}</span>
+      </div>
+      {rows.length ? (
+        <div className="arch-grid">
+          {rows.map((inquiry) => {
+            const best = inquiry.sends.find((send) => send.is_best);
+            return (
+              <button
+                key={inquiry.id}
+                type="button"
+                className={`arch-item${selectedId === inquiry.id ? ' cur' : ''}`}
+                onClick={() => onOpen(inquiry.id)}
+              >
+                <span className="mono lid">{inquiry.enquiry_number}</span>
+                <span className="arch-name">{inquiry.prospect_name || inquiry.title || '—'}</span>
+                <span className="hint">{best ? best.agent_name : inquiry.outcome || '—'}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="colempty">{empty}</p>
       )}
     </div>
   );

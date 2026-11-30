@@ -35,9 +35,10 @@ export function StatusPill({ column, closedLabel }: { column: string; closedLabe
       : column === 'waiting' ? 'Waiting for rates'
         : column === 'choose_best' ? 'Choose best'
           : column === 'best_selected' ? 'Best selected'
-            : 'Closed';
+            : column === 'quote_sent' ? 'Quote sent'
+              : 'Closed';
   const cls =
-    column === 'best_selected' ? 'ok'
+    column === 'best_selected' || column === 'quote_sent' ? 'ok'
       : column === 'choose_best' ? 'acc'
         : column === 'waiting' ? 'warn'
           : column === 'closed' ? 'crit'

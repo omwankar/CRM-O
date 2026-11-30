@@ -30,10 +30,12 @@ import {
   Search,
   Pencil,
   Trash2,
-  ArrowRightCircle,
   Target,
   RotateCcw,
   Archive,
+  ChevronLeft,
+  FolderOpen,
+  ExternalLink,
 } from 'lucide-react';
 import {
   type Lead,
@@ -51,7 +53,6 @@ import {
 } from '@/lib/api/leads';
 import { getUsers } from '@/lib/api/users';
 import { ActivityTimeline, DaysSinceBadge } from '@/components/activities/ActivityTimeline';
-import { formatUkDateTime } from '@/lib/date';
 
 const STATUS_OPTIONS: { value: LeadStatus; label: string }[] = [
   { value: 'new', label: 'New' },
@@ -96,7 +97,7 @@ export default function LeadsPage() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [showTrash, setShowTrash] = useState(false);
@@ -106,11 +107,11 @@ export default function LeadsPage() {
   const [sortCold, setSortCold] = useState(false);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['leads', statusFilter, categoryFilter, debouncedSearch, showTrash],
+    queryKey: ['leads', statusFilter, openCategory, debouncedSearch, showTrash],
     queryFn: () =>
       getLeads({
         status: statusFilter,
-        category: categoryFilter,
+        category: openCategory && openCategory !== '__none__' ? openCategory : undefined,
         search: debouncedSearch || undefined,
         limit: 200,
         trash: showTrash,
@@ -199,16 +200,33 @@ export default function LeadsPage() {
 
   const leads = useMemo(() => {
     const rows = data?.data || [];
-    if (!sortCold) return rows;
-    return [...rows].sort((a, b) => {
+    const scoped =
+      openCategory === '__none__' ? rows.filter((lead) => !String(lead.category || '').trim()) : rows;
+    if (!sortCold) return scoped;
+    return [...scoped].sort((a, b) => {
       const da = a.days_since_last_activity;
       const db = b.days_since_last_activity;
-      // null (never) sorts coldest
       const na = da == null ? 9999 : da;
       const nb = db == null ? 9999 : db;
       return nb - na;
     });
-  }, [data?.data, sortCold]);
+  }, [data?.data, sortCold, openCategory]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const name of categories) map.set(name, 0);
+    for (const lead of data?.data || []) {
+      const key = String(lead.category || '').trim();
+      map.set(key, (map.get(key) || 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => {
+      if (!a[0]) return 1;
+      if (!b[0]) return -1;
+      return a[0].localeCompare(b[0]);
+    });
+  }, [data?.data, categories]);
+
+  const showFolders = !showTrash && !openCategory && !debouncedSearch;
 
   const statCards = useMemo(() => {
     const by = stats?.by_status || {};
@@ -263,7 +281,10 @@ export default function LeadsPage() {
         <div className="flex gap-2">
           <Button
             variant={showTrash ? 'default' : 'outline'}
-            onClick={() => setShowTrash((v) => !v)}
+            onClick={() => {
+              setShowTrash((v) => !v);
+              setOpenCategory(null);
+            }}
           >
             <Archive className="w-4 h-4 mr-2" />
             Trash{stats?.trash_count ? ` (${stats.trash_count})` : ''}
@@ -321,21 +342,12 @@ export default function LeadsPage() {
             </SelectContent>
           </Select>
         )}
-        {!showTrash && (
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-64">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
-              {categories.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+        {openCategory ? (
+          <Button variant="outline" size="sm" onClick={() => setOpenCategory(null)}>
+            <ChevronLeft className="w-4 h-4 mr-1" />
+            All categories
+          </Button>
+        ) : null}
         {!showTrash && (
           <Button
             variant={sortCold ? 'default' : 'outline'}
@@ -348,150 +360,153 @@ export default function LeadsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-3">
-          {[...Array(4)].map((_, i) => (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[...Array(3)].map((_, i) => (
             <Card key={i} className="p-5 animate-pulse">
               <div className="h-4 bg-muted rounded w-1/3 mb-2" />
               <div className="h-3 bg-muted rounded w-1/4" />
             </Card>
           ))}
         </div>
+      ) : showFolders ? (
+        groups.length === 0 ? (
+          <Card className="p-10 flex flex-col items-center text-center">
+            <Target className="w-10 h-10 text-muted-foreground mb-3" />
+            <p className="font-medium">No leads yet</p>
+            <p className="text-sm text-muted-foreground">Create your first lead to start tracking opportunities.</p>
+          </Card>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {groups.map(([name, count]) => (
+              <button
+                key={name || '__none__'}
+                type="button"
+                className="text-left"
+                onClick={() => setOpenCategory(name || '__none__')}
+              >
+                <Card className="p-4 h-full transition-colors hover:border-primary/40 hover:bg-muted/30">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                      <FolderOpen className="h-5 w-5 text-muted-foreground" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold leading-snug">{name || 'Uncategorised'}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {count} lead{count === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              </button>
+            ))}
+          </div>
+        )
       ) : leads.length === 0 ? (
         <Card className="p-10 flex flex-col items-center text-center">
           <Target className="w-10 h-10 text-muted-foreground mb-3" />
-          <p className="font-medium">{showTrash ? 'Trash is empty' : 'No leads yet'}</p>
+          <p className="font-medium">{showTrash ? 'Trash is empty' : 'No leads in this category'}</p>
           <p className="text-sm text-muted-foreground">
-            {showTrash
-              ? 'Deleted leads will appear here.'
-              : 'Create your first lead to start tracking opportunities.'}
+            {showTrash ? 'Deleted leads will appear here.' : 'Try another category or add a lead.'}
           </p>
         </Card>
       ) : (
-        <div className="grid gap-3">
-          {leads.map((lead) => (
-            <Card key={lead.id} className="p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <h3 className="font-semibold truncate">{lead.lead_name}</h3>
-                    <Badge className={STATUS_BADGE[lead.status]}>{lead.status}</Badge>
-                    {lead.category ? (
-                      <Badge variant="outline">{lead.category}</Badge>
-                    ) : null}
-                    {lead.source ? (
-                      <span className="text-xs text-muted-foreground">
-                        via {lead.source.replace('_', ' ')}
-                      </span>
-                    ) : null}
-                    {lead.converted_buyer_archived ? (
-                      <Badge variant="outline" className="text-amber-700 border-amber-400">
-                        Buyer archived
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    {lead.company_name ? <span>{lead.company_name}</span> : null}
-                    {lead.contact_person ? <span>{lead.contact_person}</span> : null}
-                    {lead.email ? <span>{lead.email}</span> : null}
-                    {lead.phone ? <span>{lead.phone}</span> : null}
-                    {lead.contacted_by ? <span>Contacted by: {lead.contacted_by}</span> : null}
-                    {lead.assignee?.full_name ? (
-                      <span>Assigned: {lead.assignee.full_name}</span>
-                    ) : null}
-                    <DaysSinceBadge
-                      days={lead.days_since_last_activity}
-                      lastAt={lead.last_activity_at}
-                    />
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                    {lead.website ? (
-                      <a className="text-primary hover:underline" href={lead.website} target="_blank" rel="noreferrer">
-                        Website
-                      </a>
-                    ) : null}
-                    {lead.linkedin_company ? (
-                      <a className="text-primary hover:underline" href={lead.linkedin_company} target="_blank" rel="noreferrer">
-                        Company LinkedIn
-                      </a>
-                    ) : null}
-                    {lead.linkedin_person ? (
-                      <a className="text-primary hover:underline" href={lead.linkedin_person} target="_blank" rel="noreferrer">
-                        Contact LinkedIn
-                      </a>
-                    ) : null}
-                  </div>
-                  {lead.notes ? (
-                    <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{lead.notes}</p>
-                  ) : null}
-                  {showTrash && lead.deleted_at ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Deleted {formatUkDateTime(lead.deleted_at)}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  {showTrash ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => restoreMut.mutate(lead.id)}
-                      disabled={restoreMut.isPending}
-                    >
-                      <RotateCcw className="w-4 h-4 mr-1" />
-                      Restore
-                    </Button>
-                  ) : (
-                    <>
-                      {lead.status !== 'converted' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => convertMut.mutate(lead.id)}
-                          disabled={convertMut.isPending}
-                        >
-                          <ArrowRightCircle className="w-4 h-4 mr-1" />
-                          Convert to buyer
-                        </Button>
-                      )}
-                      {lead.status === 'converted' && lead.converted_buyer_id && !lead.converted_buyer_archived && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => router.push(`/dashboard/buyers/${lead.converted_buyer_id}`)}
-                        >
-                          View buyer
-                        </Button>
-                      )}
-                      {lead.status === 'converted' && lead.converted_buyer_archived && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => convertMut.mutate(lead.id)}
-                          disabled={convertMut.isPending}
-                        >
-                          Re-convert buyer
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" onClick={() => openEdit(lead)}>
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          if (confirm(`Move lead "${lead.lead_name}" to trash?`)) {
-                            deleteMut.mutate(lead.id);
-                          }
-                        }}
-                      >
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </Card>
-          ))}
+        <div className="space-y-3">
+          {openCategory ? (
+            <div>
+              <h2 className="text-lg font-semibold">
+                {openCategory === '__none__' ? 'Uncategorised' : openCategory}
+              </h2>
+              <p className="text-sm text-muted-foreground">{leads.length} lead{leads.length === 1 ? '' : 's'}</p>
+            </div>
+          ) : null}
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    {['Company / lead', 'Contact', 'Email', 'Phone', 'Contacted by', 'Status', 'Links', ''].map((heading) => (
+                      <th key={heading || 'actions'} className="whitespace-nowrap px-3 py-2 font-medium">{heading}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {leads.map((lead) => (
+                    <tr key={lead.id} className="border-t align-top">
+                      <td className="px-3 py-2">
+                        <div className="font-medium">{lead.company_name || lead.lead_name}</div>
+                        {lead.company_name && lead.lead_name !== lead.company_name ? (
+                          <div className="text-xs text-muted-foreground">{lead.lead_name}</div>
+                        ) : null}
+                        {lead.city ? <div className="text-xs text-muted-foreground">{lead.city}</div> : null}
+                      </td>
+                      <td className="px-3 py-2">
+                        <div>{lead.contact_person || '—'}</div>
+                        {lead.job_title ? <div className="text-xs text-muted-foreground">{lead.job_title}</div> : null}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">{lead.email || '—'}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{lead.phone || '—'}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{lead.contacted_by || '—'}</td>
+                      <td className="px-3 py-2">
+                        <Badge className={STATUS_BADGE[lead.status]}>{lead.status}</Badge>
+                        <div className="mt-1">
+                          <DaysSinceBadge days={lead.days_since_last_activity} lastAt={lead.last_activity_at} />
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex flex-col gap-1 text-xs">
+                          {lead.website ? (
+                            <a className="inline-flex items-center gap-1 text-primary hover:underline" href={lead.website} target="_blank" rel="noreferrer">
+                              Website <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
+                          {lead.linkedin_company ? (
+                            <a className="inline-flex items-center gap-1 text-primary hover:underline" href={lead.linkedin_company} target="_blank" rel="noreferrer">
+                              Company LI <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
+                          {lead.linkedin_person ? (
+                            <a className="inline-flex items-center gap-1 text-primary hover:underline" href={lead.linkedin_person} target="_blank" rel="noreferrer">
+                              Person LI <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex justify-end gap-1">
+                          {showTrash ? (
+                            <Button variant="outline" size="sm" onClick={() => restoreMut.mutate(lead.id)} disabled={restoreMut.isPending}>
+                              <RotateCcw className="w-4 h-4 mr-1" />
+                              Restore
+                            </Button>
+                          ) : (
+                            <>
+                              {lead.status !== 'converted' ? (
+                                <Button variant="outline" size="sm" onClick={() => convertMut.mutate(lead.id)} disabled={convertMut.isPending}>
+                                  Convert
+                                </Button>
+                              ) : null}
+                              <Button variant="ghost" size="sm" onClick={() => openEdit(lead)}>
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  if (confirm(`Move lead "${lead.lead_name}" to trash?`)) deleteMut.mutate(lead.id);
+                                }}
+                              >
+                                <Trash2 className="w-4 h-4 text-red-500" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         </div>
       )}
 

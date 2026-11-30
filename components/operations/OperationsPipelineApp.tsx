@@ -101,7 +101,7 @@ export function OperationsPipelineApp() {
                 personId={personId}
                 onPerson={setPersonId}
                 meId={user?.id}
-                allCount={(data?.inquiries || []).filter((inquiry) => inquiry.column !== 'closed').length}
+                allCount={(data?.inquiries || []).filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent').length}
                 onAddFromCrm={() => setSettings(true)}
               />
               {isLoading ? (

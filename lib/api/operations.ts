@@ -36,7 +36,7 @@ export type InquiryUpdate = {
   created_at: string;
 };
 
-export type BoardColumn = 'to_send' | 'waiting' | 'choose_best' | 'best_selected' | 'closed';
+export type BoardColumn = 'to_send' | 'waiting' | 'choose_best' | 'best_selected' | 'quote_sent' | 'closed';
 
 export type PipelineInquiry = {
   id: string;
