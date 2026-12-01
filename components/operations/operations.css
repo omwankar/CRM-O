@@ -114,7 +114,8 @@
 .ops .rank{font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--faint)}
 .ops .rank.first{color:var(--crit)}
 .ops .card .sub{grid-column:1/-1;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ops .card .foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ops .card .foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.ops .card .foot .pill{max-width:62%;overflow:hidden;text-overflow:ellipsis}
 .ops .card .price{font-family:var(--f-mono);font-weight:600;color:var(--ok);font-size:13px}
 .ops .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--sunk);color:var(--muted)}
 .ops .pill.ok{background:var(--ok-soft);color:var(--ok)}
@@ -185,8 +186,10 @@ to{transform:none;opacity:1}}}
 .ops .cdate{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 4px 0}
 .ops .cdate:first-child{padding-top:0}
 .ops .cdate .n{font-family:var(--f-mono);font-weight:500;letter-spacing:0}
-.ops .ltable td{white-space:nowrap}
-.ops .ltable td.routecell{white-space:normal;max-width:280px;line-height:1.35}
+.ops .ltable{table-layout:fixed;width:100%}
+.ops .ltable td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ops .ltable td.clip{max-width:0}
+.ops .board-filed{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .ops .ltable tr.dgrp td{background:var(--sunk);font-size:12px;padding:8px 10px;border-top:1px solid var(--line)}
 .ops .ltable tr.lrow{cursor:pointer}
 .ops .ltable tr.lrow:hover td{background:var(--accent-soft)}

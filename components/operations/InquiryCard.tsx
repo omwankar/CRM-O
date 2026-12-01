@@ -19,7 +19,9 @@ export function InquiryCard({ inquiry, active, onOpen, rank }: { inquiry: Pipeli
       <span className="foot">
         <AvatarStack names={inquiry.operators.map((operator) => operator.full_name)} />
         {inquiry.column === 'closed' ? (
-          <span className="pill">Closed</span>
+          <span className="pill crit" title={inquiry.outcome || 'Closed'}>
+            {(inquiry.outcome || 'Closed').split('\n')[0]}
+          </span>
         ) : best ? (
           <span className="price">
             ✓ {best.agent_name}

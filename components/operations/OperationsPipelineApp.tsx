@@ -128,6 +128,7 @@ export function OperationsPipelineApp() {
                   onOpen={setSelectedId}
                   onNew={() => setCreating(true)}
                   isManager={isSuperAdmin}
+                  view={shelf}
                 />
               )}
             </>

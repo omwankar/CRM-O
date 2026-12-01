@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState } from 'react';
 import { BoardColumn } from '@/components/operations/BoardColumn';
+import { InquiryCard } from '@/components/operations/InquiryCard';
 import { AgePill, AvatarStack, StatusPill } from '@/components/operations/bits';
 import { COLUMNS, dayShort, formatRoute, inquiryDayKey, quoteShort } from '@/components/operations/opsVisual';
 import type { PipelineInquiry } from '@/lib/api/operations';
@@ -34,6 +35,7 @@ export function Board({
   onOpen,
   onNew,
   isManager,
+  view = 'live',
 }: {
   title: string;
   search: string;
@@ -43,6 +45,7 @@ export function Board({
   onOpen: (id: string) => void;
   onNew?: () => void;
   isManager?: boolean;
+  view?: 'live' | 'sent' | 'closed';
 }) {
   const [mode, setMode] = useState<LayoutMode>('list');
   const [sort, setSort] = useState<'new' | 'old'>('new');
@@ -64,11 +67,11 @@ export function Board({
     [dated],
   );
   const listed = useMemo(() => {
-    if (!active.length) return dated;
+    if (view !== 'live') return dated;
     if (listStatus === 'open') return active.filter((inquiry) => inquiry.column !== 'best_selected');
     if (listStatus === 'best') return active.filter((inquiry) => inquiry.column === 'best_selected');
     return active;
-  }, [active, dated, listStatus]);
+  }, [active, dated, listStatus, view]);
 
   if (!inquiries.length && isManager && !search) {
     return (
@@ -135,7 +138,7 @@ export function Board({
         {listDate === 'pick' ? (
           <input className="field sel" id="lsDay" type="date" value={listDay} onChange={(event) => setListDay(event.target.value)} aria-label="Inquiry date" />
         ) : null}
-        {mode === 'list' && active.length ? (
+        {mode === 'list' && view === 'live' ? (
           <label className="chk" htmlFor="lsStatus">
             Status{' '}
             <select className="field sel" id="lsStatus" value={listStatus} onChange={(event) => setListStatus(event.target.value)}>
@@ -147,7 +150,7 @@ export function Board({
         ) : null}
       </div>
 
-      {mode === 'board' && active.length ? (
+      {mode === 'board' && view === 'live' ? (
         <div className="board">
           {COLUMNS.map((column) => (
             <BoardColumn
@@ -155,14 +158,30 @@ export function Board({
               label={column.label}
               bar={column.bar}
               empty={column.empty}
-              inquiries={active.filter((inquiry) => inquiry.column === column.id)}
+              inquiries={dated.filter((inquiry) => inquiry.column === column.id)}
               selectedId={selectedId}
               onOpen={onOpen}
             />
           ))}
         </div>
+      ) : mode === 'board' ? (
+        listed.length ? (
+          <div className="board board-filed">
+            {listed.map((inquiry) => (
+              <InquiryCard
+                key={inquiry.id}
+                inquiry={inquiry}
+                active={inquiry.id === selectedId}
+                onOpen={() => onOpen(inquiry.id)}
+                rank={null}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="empty" style={{ marginTop: 12 }}>No inquiries match these filters.</div>
+        )
       ) : (
-        <InquiryList rows={listed} total={listed.length} selectedId={selectedId} onOpen={onOpen} />
+        <InquiryList rows={listed} total={listed.length} selectedId={selectedId} onOpen={onOpen} showReason={view === 'closed'} />
       )}
     </div>
   );
@@ -173,11 +192,13 @@ function InquiryList({
   total,
   selectedId,
   onOpen,
+  showReason,
 }: {
   rows: PipelineInquiry[];
   total: number;
   selectedId: string | null;
   onOpen: (id: string) => void;
+  showReason?: boolean;
 }) {
   if (!rows.length) {
     return <div className="empty" style={{ marginTop: 12 }}>No inquiries match these filters.{total ? ' Try Any date and All.' : ''}</div>;
@@ -200,7 +221,7 @@ function InquiryList({
         <table className="ltable">
           <thead>
             <tr>
-              {['Priority', 'Inquiry ID', 'Inquiry date', 'Customer', 'Route', 'Assigned', 'Stage', 'Quotes', 'Best agent'].map((heading) => (
+              {['Priority', 'Inquiry ID', 'Inquiry date', 'Customer', 'Route', 'Assigned', 'Stage', 'Quotes', 'Best agent', ...(showReason ? ['Close reason'] : [])].map((heading) => (
                 <th key={heading}>{heading}</th>
               ))}
             </tr>
@@ -216,7 +237,7 @@ function InquiryList({
                 <Fragment key={inquiry.id}>
                   {heading ? (
                     <tr className="dgrp">
-                      <td colSpan={9}>
+                      <td colSpan={showReason ? 10 : 9}>
                         <b>Inquiry date: {dayShort(inquiry.created_at)}</b>
                         {' '}
                         <span className="hint">· {counts[day]} inquir{counts[day] === 1 ? 'y' : 'ies'}</span>
@@ -235,12 +256,17 @@ function InquiryList({
                     </td>
                     <td><span className="mono lid">{inquiry.enquiry_number}</span></td>
                     <td><AgePill createdAt={inquiry.created_at} closed={inquiry.column === 'closed'} /></td>
-                    <td>{inquiry.prospect_name || inquiry.title || '—'}</td>
-                    <td className="routecell">{route || '—'}</td>
+                    <td className="clip">{inquiry.prospect_name || inquiry.title || '—'}</td>
+                    <td className="clip">{route || '—'}</td>
                     <td><AvatarStack names={inquiry.operators.map((operator) => operator.full_name)} /></td>
-                    <td><StatusPill column={inquiry.column} /></td>
-                    <td className="num">{inquiry.rates_sent ? `${inquiry.rates_received}/${inquiry.rates_sent}` : '—'}</td>
                     <td>
+                      <StatusPill
+                        column={inquiry.column}
+                        closedLabel={inquiry.column === 'closed' ? (inquiry.outcome?.split(' — ')[0] || 'Closed') : undefined}
+                      />
+                    </td>
+                    <td className="num">{inquiry.rates_sent ? `${inquiry.rates_received}/${inquiry.rates_sent}` : '—'}</td>
+                    <td className="clip">
                       {best ? (
                         <>
                           {best.agent_name}
@@ -248,6 +274,9 @@ function InquiryList({
                         </>
                       ) : <span className="hint">—</span>}
                     </td>
+                    {showReason ? (
+                      <td className="clip" title={inquiry.outcome || ''}>{inquiry.outcome || '—'}</td>
+                    ) : null}
                   </tr>
                 </Fragment>
               );
