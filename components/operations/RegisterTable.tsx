@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AgePill, AvatarStack, StatusPill } from '@/components/operations/bits';
-import { formatRoute, quoteShort } from '@/components/operations/opsVisual';
+import { formatRoute, parsePricingNotes } from '@/components/operations/opsVisual';
 import { formatUkDate } from '@/lib/date';
 import type { PipelineInquiry } from '@/lib/api/operations';
 
@@ -25,7 +25,7 @@ export function RegisterTable({ inquiries, onOpen }: { inquiries: PipelineInquir
       <div className="vh">
         <div>
           <h2>Inquiry register</h2>
-          <p>One row per inquiry ID with the best quote selected. Open in CRM jumps to the same ID in your Inquiry module.</p>
+          <p>One row per inquiry ID with the combined agents and final quote. Open in CRM jumps to the same ID in your Inquiry module.</p>
         </div>
       </div>
       <div className="toolbar" style={{ marginTop: 0 }}>
@@ -34,8 +34,10 @@ export function RegisterTable({ inquiries, onOpen }: { inquiries: PipelineInquir
           <option value="all">All</option>
           <option value="to_send">To send</option>
           <option value="waiting">Waiting for rates</option>
-          <option value="choose_best">Choose best</option>
-          <option value="best_selected">Best selected</option>
+          <option value="choose_best">Combine rates</option>
+          <option value="best_selected">Combined quote</option>
+          <option value="quote_sent">Quote sent</option>
+          <option value="revised">Revised quote</option>
           <option value="closed">Closed</option>
         </select>
       </div>
@@ -43,7 +45,7 @@ export function RegisterTable({ inquiries, onOpen }: { inquiries: PipelineInquir
         <table className="reg">
           <thead>
             <tr>
-              {['Priority', 'Inquiry ID', 'Customer', 'Route', 'Received', 'Age', 'Assigned', 'Rates', 'Best quote', 'Agent', 'Chosen by', 'Status', 'CRM'].map((heading) => (
+              {['Priority', 'Inquiry ID', 'Customer', 'Route', 'Received', 'Age', 'Assigned', 'Rates', 'Final quote', 'Agents', 'Chosen by', 'Status', 'CRM'].map((heading) => (
                 <th key={heading}>{heading}</th>
               ))}
             </tr>
@@ -53,7 +55,8 @@ export function RegisterTable({ inquiries, onOpen }: { inquiries: PipelineInquir
               <tr><td colSpan={13} className="hint" style={{ textAlign: 'center', padding: 24 }}>No inquiries yet.</td></tr>
             ) : null}
             {rows.map((inquiry) => {
-              const best = inquiry.sends.find((send) => send.is_best);
+              const combined = inquiry.sends.filter((send) => send.is_best);
+              const pricing = parsePricingNotes(inquiry.client_price_notes);
               const route = formatRoute(inquiry);
               return (
                 <tr key={inquiry.id} className="lrow" onClick={() => onOpen(inquiry.id)}>
@@ -69,9 +72,9 @@ export function RegisterTable({ inquiries, onOpen }: { inquiries: PipelineInquir
                   <td><AgePill createdAt={inquiry.created_at} closed={inquiry.column === 'closed'} /></td>
                   <td><AvatarStack names={inquiry.operators.map((operator) => operator.full_name)} /></td>
                   <td className="num">{inquiry.rates_received}/{inquiry.rates_sent}</td>
-                  <td className="num" style={{ color: 'var(--ok)' }}>{best ? (quoteShort(best.notes, best.quoted_price, best.currency) || '—') : '—'}</td>
-                  <td>{best?.agent_name || '—'}</td>
-                  <td>{best?.user_name || '—'}</td>
+                  <td className="num" style={{ color: 'var(--ok)' }}>{pricing.revised || pricing.final || '—'}</td>
+                  <td>{combined.length ? combined.map((send) => send.agent_name).join(', ') : '—'}</td>
+                  <td>{combined.length ? [...new Set(combined.map((send) => send.user_name))].join(', ') : '—'}</td>
                   <td><StatusPill column={inquiry.column} /></td>
                   <td>
                     <Link href={`/dashboard/enquiries/${inquiry.id}`} onClick={(event) => event.stopPropagation()}>Open ↗</Link>

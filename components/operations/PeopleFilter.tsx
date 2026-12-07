@@ -1,13 +1,16 @@
 import { Avatar } from '@/components/operations/bits';
+import type { InquiryShelf } from '@/lib/api/operations';
 
 export function PeopleFilter({
   people,
   personId,
   onPerson,
   meId,
+  liveCount,
   allCount,
   sentCount,
   closedCount,
+  revisedCount,
   shelf,
   onShelf,
   onAddFromCrm,
@@ -16,21 +19,31 @@ export function PeopleFilter({
   personId: string | null;
   onPerson: (id: string | null) => void;
   meId?: string;
+  liveCount: number;
   allCount: number;
   sentCount: number;
   closedCount: number;
-  shelf: 'live' | 'sent' | 'closed';
-  onShelf: (shelf: 'live' | 'sent' | 'closed') => void;
+  revisedCount: number;
+  shelf: InquiryShelf;
+  onShelf: (shelf: InquiryShelf) => void;
   onAddFromCrm?: () => void;
 }) {
   return (
     <div className="strip">
-      <button type="button" className="wk" aria-pressed={!personId && shelf === 'live'} onClick={() => { onPerson(null); onShelf('live'); }}>
+      <button type="button" className="wk shelf live" aria-pressed={shelf === 'live'} onClick={() => onShelf('live')}>
+        <span className="av" style={{ background: '#17663D', fontSize: 9 }}>Live</span>
+        <div className="nm">Live inquiries</div>
+        <div className="ct">
+          <span className="big">{liveCount}</span>
+          on the pipeline
+        </div>
+      </button>
+      <button type="button" className="wk shelf all" aria-pressed={shelf === 'all'} onClick={() => onShelf('all')}>
         <span className="av" style={{ background: '#1E3F8C', fontSize: 9 }}>All</span>
         <div className="nm">All inquiries</div>
         <div className="ct">
           <span className="big">{allCount}</span>
-          on the pipeline
+          live, sent, revised &amp; closed
         </div>
       </button>
       {onAddFromCrm ? (
@@ -47,7 +60,6 @@ export function PeopleFilter({
           className="wk"
           aria-pressed={personId === person.user_id}
           onClick={() => {
-            onShelf('live');
             onPerson(personId === person.user_id ? null : person.user_id);
           }}
         >
@@ -64,11 +76,24 @@ export function PeopleFilter({
       ))}
       <button
         type="button"
+        className="wk shelf revised"
+        aria-pressed={shelf === 'revised'}
+        onClick={() => onShelf(shelf === 'revised' ? 'live' : 'revised')}
+      >
+        <span className="av" style={{ background: '#8A5A00', fontSize: 9 }}>Rev</span>
+        <div className="nm">Revised quotes</div>
+        <div className="ct">
+          <span className="big">{revisedCount}</span>
+          add or send a revised quote
+        </div>
+      </button>
+      <button
+        type="button"
         className="wk shelf sent"
         aria-pressed={shelf === 'sent'}
-        onClick={() => { onPerson(null); onShelf(shelf === 'sent' ? 'live' : 'sent'); }}
+        onClick={() => onShelf(shelf === 'sent' ? 'live' : 'sent')}
       >
-        <span className="av" style={{ background: '#17663D', fontSize: 10 }}>QS</span>
+        <span className="av" style={{ background: '#5E2A8C', fontSize: 10 }}>QS</span>
         <div className="nm">Quote sent</div>
         <div className="ct">
           <span className="big">{sentCount}</span>
@@ -79,9 +104,9 @@ export function PeopleFilter({
         type="button"
         className="wk shelf closed"
         aria-pressed={shelf === 'closed'}
-        onClick={() => { onPerson(null); onShelf(shelf === 'closed' ? 'live' : 'closed'); }}
+        onClick={() => onShelf(shelf === 'closed' ? 'live' : 'closed')}
       >
-        <span className="av" style={{ background: '#5F5644', fontSize: 10 }}>CL</span>
+        <span className="av" style={{ background: '#B42318', fontSize: 10 }}>CL</span>
         <div className="nm">Closed</div>
         <div className="ct">
           <span className="big">{closedCount}</span>

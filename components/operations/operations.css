@@ -82,8 +82,16 @@
 .ops button.wk:hover{border-color:var(--faint)}
 .ops .wk[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ops .wk.shelf{background:var(--sunk);border-style:dashed}
-.ops .wk.shelf.sent{border-color:var(--ok);background:var(--ok-soft);border-style:solid}
-.ops .wk.shelf.closed{border-color:var(--faint);background:#F3EEE0;border-style:solid}
+.ops .wk.shelf.live{border-color:#17663D;background:#E7F4EC;border-style:solid}
+.ops .wk.shelf.all{border-color:#1E3F8C;background:#E8EEF8;border-style:solid}
+.ops .wk.shelf.revised{border-color:#C9A227;background:#FFF3D6;border-style:solid}
+.ops .wk.shelf.sent{border-color:#5E2A8C;background:#EDE4F5;border-style:solid}
+.ops .wk.shelf.closed{border-color:#B42318;background:#F8E4E4;border-style:solid}
+.ops .pill.sent{background:#EDE4F5;color:#5E2A8C}
+.ops .pill.rev{background:#FFF3D6;color:#8A5A00}
+.ops .achips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ops .achip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;background:var(--ok-soft)}
+.ops .shot{display:block;max-width:160px;max-height:90px;margin-top:8px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
 .ops .wk.shelf[aria-pressed="true"]{box-shadow:0 0 0 1px currentColor inset}
 .ops .wk .av{grid-row:span 2}
 .ops .wk .nm{font-weight:700;font-size:14px;display:flex;gap:6px;align-items:center}

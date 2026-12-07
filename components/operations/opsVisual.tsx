@@ -21,8 +21,8 @@ export function matchesAgentFilter(
 export const COLUMNS = [
   { id: 'to_send', label: 'To send', bar: 'var(--faint)', empty: 'Not sent to any agent yet' },
   { id: 'waiting', label: 'Waiting for rates', bar: 'var(--warn)', empty: 'Sent, no rates back yet' },
-  { id: 'choose_best', label: 'Choose best', bar: 'var(--accent)', empty: 'Rates in, pick the best' },
-  { id: 'best_selected', label: 'Best selected', bar: 'var(--ok)', empty: 'Best quote chosen' },
+  { id: 'choose_best', label: 'Combine rates', bar: 'var(--accent)', empty: 'Rates in — add agents to the quote' },
+  { id: 'best_selected', label: 'Combined quote', bar: 'var(--ok)', empty: 'Agents selected for the quote' },
 ] as const;
 
 const NOISE = /^(dear|hi|hello|pallets|product|kindly|please|good|team)\b/i;
@@ -101,17 +101,29 @@ export function quoteShort(notes?: string | null, amount?: number | null, curren
 }
 
 export function parsePricingNotes(notes?: string | null) {
-  if (!notes?.trim()) return { profit: '', final: '', sent: false, sentAt: '' };
+  const empty = { profit: '', final: '', sent: false, sentAt: '', revised: '', revisedAt: '', revisedSent: false };
+  if (!notes?.trim()) return empty;
   try {
-    const parsed = JSON.parse(notes) as { profit?: string; final?: string; sent?: boolean; sent_at?: string };
+    const parsed = JSON.parse(notes) as {
+      profit?: string;
+      final?: string;
+      sent?: boolean;
+      sent_at?: string;
+      revised?: string;
+      revised_at?: string;
+      revised_sent?: boolean;
+    };
     return {
       profit: String(parsed.profit || '').trim(),
       final: String(parsed.final || '').trim(),
       sent: Boolean(parsed.sent),
       sentAt: String(parsed.sent_at || '').trim(),
+      revised: String(parsed.revised || '').trim(),
+      revisedAt: String(parsed.revised_at || '').trim(),
+      revisedSent: Boolean(parsed.revised_sent),
     };
   } catch {
-    return { profit: '', final: notes.trim(), sent: false, sentAt: '' };
+    return { ...empty, final: notes.trim() };
   }
 }
 
@@ -121,6 +133,10 @@ export function hasFinalQuote(notes?: string | null) {
 
 export function hasQuoteSent(notes?: string | null) {
   return parsePricingNotes(notes).sent;
+}
+
+export function hasRevisedQuote(notes?: string | null) {
+  return Boolean(parsePricingNotes(notes).revised);
 }
 
 export function dayGroup(iso: string) {

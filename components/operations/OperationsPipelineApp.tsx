@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { getOperationsPipeline } from '@/lib/api/operations';
+import { getOperationsPipeline, type InquiryShelf } from '@/lib/api/operations';
 import { ActivityFeed } from '@/components/operations/ActivityFeed';
 import { AgentsTable } from '@/components/operations/AgentsTable';
 import { CustomersTable } from '@/components/operations/CustomersTable';
@@ -22,7 +22,7 @@ export function OperationsPipelineApp() {
   const [tab, setTab] = useState<OpsTab>('inquiries');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [personId, setPersonId] = useState<string | null>(null);
-  const [shelf, setShelf] = useState<'live' | 'sent' | 'closed'>('live');
+  const [shelf, setShelf] = useState<InquiryShelf>('live');
   const [activityPerson, setActivityPerson] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
@@ -32,6 +32,8 @@ export function OperationsPipelineApp() {
     queryKey: ['operations-pipeline', true],
     queryFn: () => getOperationsPipeline(true),
     enabled: !authLoading && allowed,
+    staleTime: 12_000,
+    refetchOnWindowFocus: false,
   });
 
   const refresh = () => {
@@ -46,7 +48,8 @@ export function OperationsPipelineApp() {
     return (data?.inquiries || []).filter((inquiry) => {
       if (shelf === 'sent' && inquiry.column !== 'quote_sent') return false;
       if (shelf === 'closed' && inquiry.column !== 'closed') return false;
-      if (shelf === 'live' && (inquiry.column === 'quote_sent' || inquiry.column === 'closed')) return false;
+      if (shelf === 'revised' && inquiry.column !== 'revised') return false;
+      if (shelf === 'live' && (inquiry.column === 'quote_sent' || inquiry.column === 'closed' || inquiry.column === 'revised')) return false;
       if (personId && !inquiry.operators.some((operator) => operator.user_id === personId)) return false;
       if (!needle) return true;
       const hay = [
@@ -105,9 +108,11 @@ export function OperationsPipelineApp() {
                 personId={personId}
                 onPerson={setPersonId}
                 meId={user?.id}
-                allCount={(data?.inquiries || []).filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent').length}
+                liveCount={(data?.inquiries || []).filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent' && inquiry.column !== 'revised').length}
+                allCount={(data?.inquiries || []).length}
                 sentCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'quote_sent').length}
                 closedCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'closed').length}
+                revisedCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'revised').length}
                 shelf={shelf}
                 onShelf={setShelf}
                 onAddFromCrm={() => setSettings(true)}
@@ -119,7 +124,9 @@ export function OperationsPipelineApp() {
                   title={
                     shelf === 'sent' ? 'Quote sent'
                       : shelf === 'closed' ? 'Closed'
-                        : focusPerson ? `${focusPerson.full_name}'s inquiries` : 'All inquiries'
+                        : shelf === 'revised' ? 'Revised quotes'
+                          : shelf === 'all' ? 'All inquiries'
+                            : focusPerson ? `${focusPerson.full_name}'s inquiries` : 'Live inquiries'
                   }
                   search={search}
                   onSearch={setSearch}

@@ -130,14 +130,29 @@ html:has(.ops-standalone) body {
   border: 1px solid var(--line) !important;
 }
 
+.ops .wk.shelf.live {
+  background: #e7f4ec !important;
+  border-color: #17663d !important;
+}
+
+.ops .wk.shelf.all {
+  background: #e8eef8 !important;
+  border-color: #1e3f8c !important;
+}
+
+.ops .wk.shelf.revised {
+  background: #fff3d6 !important;
+  border-color: #c9a227 !important;
+}
+
 .ops .wk.shelf.sent {
-  background: var(--ok-soft) !important;
-  border-color: var(--ok) !important;
+  background: #ede4f5 !important;
+  border-color: #5e2a8c !important;
 }
 
 .ops .wk.shelf.closed {
-  background: #f3eee0 !important;
-  border-color: var(--faint) !important;
+  background: #f8e4e4 !important;
+  border-color: #b42318 !important;
 }
 
 .ops .col {

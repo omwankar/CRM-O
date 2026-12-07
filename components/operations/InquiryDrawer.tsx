@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, Loader2 } from 'lucide-react';
+import { pickFiles, uploadCrmFile } from '@/lib/api/storage';
 import { getEnquiry, updateEnquiry } from '@/lib/api/enquiries';
 import {
   addOperationsAgent,
@@ -16,6 +17,7 @@ import {
   deleteOperationsEnquiry,
   joinOperationsEnquiry,
   postInquiryUpdate,
+  saveOperationsPricing,
   saveOperationsRate,
   type AgentSend,
   type DirectoryAgent,
@@ -81,7 +83,11 @@ function DrawerBody({
   onDismiss: () => void;
 }) {
   const qc = useQueryClient();
-  const { data: enquiry, isLoading } = useQuery({ queryKey: ['enquiry', inquiry.id], queryFn: () => getEnquiry(inquiry.id) });
+  const { data: enquiry, isLoading, isError } = useQuery({
+    queryKey: ['enquiry', inquiry.id],
+    queryFn: () => getEnquiry(inquiry.id),
+    retry: 1,
+  });
   const [editing, setEditing] = useState(false);
   const [customer, setCustomer] = useState('');
   const [title, setTitle] = useState('');
@@ -109,26 +115,39 @@ function DrawerBody({
   const [finalQuote, setFinalQuote] = useState('');
   const [quoteSent, setQuoteSent] = useState(false);
   const [quoteSentAt, setQuoteSentAt] = useState('');
+  const [revisedQuote, setRevisedQuote] = useState('');
+  const [revisedSent, setRevisedSent] = useState(false);
+  const [revisedAt, setRevisedAt] = useState('');
 
   useEffect(() => {
-    if (!enquiry) return;
-    setCustomer(enquiry.prospect_name || '');
-    setTitle(enquiry.title || '');
-    setRequirement(enquiry.requirement || '');
-    setEmail(enquiry.client_email || '');
-    setDeadline(enquiry.deadline ? enquiry.deadline.slice(0, 10) : '');
-    setPriority(enquiry.priority || 'medium');
-    setNotes(enquiry.notes || '');
-    const pricing = parsePricingNotes(enquiry.client_price_notes || inquiry.client_price_notes);
+    setCustomer(enquiry?.prospect_name || inquiry.prospect_name || '');
+    setTitle(enquiry?.title || inquiry.title || '');
+    setRequirement(enquiry?.requirement || inquiry.requirement || '');
+    setEmail(enquiry?.client_email || '');
+    setDeadline(enquiry?.deadline ? enquiry.deadline.slice(0, 10) : '');
+    setPriority(enquiry?.priority || 'medium');
+    setNotes(enquiry?.notes || inquiry.notes || '');
+    const pricing = parsePricingNotes(enquiry?.client_price_notes || inquiry.client_price_notes);
     setProfit(pricing.profit);
     setFinalQuote(pricing.final);
     setQuoteSent(pricing.sent);
     setQuoteSentAt(pricing.sentAt);
-  }, [enquiry, inquiry.client_price_notes]);
+    setRevisedQuote(pricing.revised);
+    setRevisedSent(pricing.revisedSent);
+    setRevisedAt(pricing.revisedAt);
+  }, [enquiry, inquiry.id, inquiry.client_price_notes, inquiry.prospect_name, inquiry.title, inquiry.requirement, inquiry.notes]);
 
   useEffect(() => {
     setAssignedIds(inquiry.operators.map((operator) => operator.user_id));
   }, [inquiry.id, inquiry.operators]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onDismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onDismiss]);
 
   const working = inquiry.operators.some((operator) => operator.user_id === userId) || Boolean(isSuperAdmin);
   const bests = inquiry.sends.filter((send) => send.is_best);
@@ -181,23 +200,34 @@ function DrawerBody({
     onError: (error: Error) => toast.error(error.message),
   });
   const pricingMut = useMutation({
-    mutationFn: (sent?: boolean) => {
-      const sentNow = sent ? new Date().toISOString() : quoteSentAt;
-      return updateEnquiry(inquiry.id, {
-        client_price_notes: JSON.stringify({
-          profit: profit.trim(),
-          final: finalQuote.trim(),
-          sent: sent ? true : quoteSent,
-          sent_at: sent ? sentNow : quoteSentAt || undefined,
-        }),
+    mutationFn: (kind?: 'save' | 'send' | 'save-revised' | 'send-revised') => {
+      const now = new Date().toISOString();
+      const sending = kind === 'send';
+      const sendingRevised = kind === 'send-revised';
+      return saveOperationsPricing(inquiry.id, {
+        profit: profit.trim(),
+        final: finalQuote.trim(),
+        sent: sending || sendingRevised ? true : quoteSent,
+        sent_at: sending ? now : quoteSentAt || undefined,
+        revised: revisedQuote.trim() || undefined,
+        revised_at: sendingRevised ? now : (revisedQuote.trim() ? (revisedAt || now) : undefined),
+        revised_sent: sendingRevised ? true : revisedSent,
       });
     },
-    onSuccess: (_data, sent) => {
-      if (sent) {
+    onSuccess: (_data, kind) => {
+      if (kind === 'send') {
         setQuoteSent(true);
         setQuoteSentAt(new Date().toISOString());
         if (finalQuote.trim()) navigator.clipboard.writeText(finalQuote).catch(() => undefined);
         toast.success('Quote marked as sent');
+      } else if (kind === 'send-revised') {
+        setQuoteSent(true);
+        setRevisedSent(true);
+        setRevisedAt(new Date().toISOString());
+        if (revisedQuote.trim()) navigator.clipboard.writeText(revisedQuote).catch(() => undefined);
+        toast.success('Revised quote marked as sent');
+      } else if (kind === 'save-revised') {
+        toast.success('Revised quote saved');
       } else {
         toast.success('Profit and final quote saved');
       }
@@ -263,7 +293,7 @@ function DrawerBody({
       ) : null}
 
       <div>
-        {isLoading && !enquiry ? (
+        {isLoading && !enquiry && !isError ? (
           <div className="empty"><h3>Loading…</h3></div>
         ) : (
           <>
@@ -309,18 +339,25 @@ function DrawerBody({
             </div>
 
             <div className="sec">
-              <div className="sec-h"><h3>Best quote</h3></div>
-              {bests.length ? bests.map((send) => (
-                <div key={send.id}>
-                  <div className="best">
-                    <div>
-                      <div className="lbl">Agent</div>
-                      <div style={{ fontWeight: 700, fontSize: 15 }}>{send.agent_name}</div>
-                      {send.contact_name ? <div>{send.contact_name}</div> : null}
-                      <div className="hint">chosen by {send.user_name}</div>
-                    </div>
-                    <div className="qtext best-q">{quoteText(send.notes, send.quoted_price, send.currency) || '—'}</div>
+              <div className="sec-h"><h3>{bests.length > 1 ? 'Combined quote' : 'Final quote'}</h3></div>
+              {bests.length ? (
+                <>
+                  <div className="achips" aria-label="Agents in this quote">
+                    {bests.map((send) => (
+                      <span key={send.id} className="achip">{send.agent_name}</span>
+                    ))}
                   </div>
+                  {bests.map((send) => (
+                    <div className="best" key={send.id}>
+                      <div>
+                        <div className="lbl">Agent</div>
+                        <div style={{ fontWeight: 700, fontSize: 15 }}>{send.agent_name}</div>
+                        {send.contact_name ? <div>{send.contact_name}</div> : null}
+                        <div className="hint">selected by {send.user_name}</div>
+                      </div>
+                      <div className="qtext best-q">{quoteText(send.notes, send.quoted_price, send.currency) || (send.rate_screenshot_url ? 'Screenshot attached' : '—')}</div>
+                    </div>
+                  ))}
                   {working ? (
                     <div className="pricing">
                       <div className="pgrid">
@@ -329,25 +366,31 @@ function DrawerBody({
                           <input className="field" value={profit} onChange={(event) => setProfit(event.target.value)} placeholder="e.g. USD 150 or 0.25/kg" />
                         </label>
                         <label>
-                          <span className="lbl">Final quote with profit</span>
+                          <span className="lbl">One final quote with profit</span>
                           <textarea className="field qpaste" rows={5} value={finalQuote} onChange={(event) => setFinalQuote(event.target.value)} placeholder="The quote you send to the customer, profit included" />
                         </label>
                       </div>
                       <div className="pacts">
-                        <button className="btn sm ghost" type="button" onClick={() => setFinalQuote(quoteText(send.notes, send.quoted_price, send.currency))}>Start from selected quote</button>
+                        <button
+                          className="btn sm ghost"
+                          type="button"
+                          onClick={() => setFinalQuote(bests.map((send) => `— ${send.agent_name} —\n${quoteText(send.notes, send.quoted_price, send.currency)}`).join('\n\n'))}
+                        >
+                          Start from selected rates
+                        </button>
                         {finalQuote ? <button className="btn sm ghost" type="button" onClick={() => navigator.clipboard.writeText(finalQuote)}>Copy final quote</button> : null}
                         <span className="spacer" />
-                        <button className="btn sm pri" type="button" disabled={pricingMut.isPending} onClick={() => pricingMut.mutate(undefined)}>Save profit &amp; final quote</button>
+                        <button className="btn sm pri" type="button" disabled={pricingMut.isPending} onClick={() => pricingMut.mutate('save')}>Save profit &amp; final quote</button>
                       </div>
                       <div className="pacts">
                         {quoteSent ? (
-                          <span className="pill ok">Quote sent{quoteSentAt ? ` · ${formatUkDateTime(quoteSentAt)}` : ''}</span>
+                          <span className="pill sent">Quote sent{quoteSentAt ? ` · ${formatUkDateTime(quoteSentAt)}` : ''}</span>
                         ) : null}
                         <button
                           className="btn sm pri"
                           type="button"
                           disabled={pricingMut.isPending || !finalQuote.trim()}
-                          onClick={() => pricingMut.mutate(true)}
+                          onClick={() => pricingMut.mutate('send')}
                         >
                           {quoteSent ? 'Send quote again' : 'Send quote'}
                         </button>
@@ -357,10 +400,33 @@ function DrawerBody({
                           </a>
                         ) : null}
                       </div>
+                      <div className="pgrid" style={{ marginTop: 14 }}>
+                        <label style={{ gridColumn: '1 / -1' }}>
+                          <span className="lbl">Revised quote</span>
+                          <textarea className="field qpaste" rows={5} value={revisedQuote} onChange={(event) => setRevisedQuote(event.target.value)} placeholder="Paste the revised quote for the customer" />
+                        </label>
+                      </div>
+                      <div className="pacts">
+                        {revisedSent ? (
+                          <span className="pill rev">Revised sent{revisedAt ? ` · ${formatUkDateTime(revisedAt)}` : ''}</span>
+                        ) : null}
+                        <button className="btn sm ghost" type="button" disabled={!finalQuote.trim()} onClick={() => setRevisedQuote(finalQuote)}>Start from final quote</button>
+                        {revisedQuote ? <button className="btn sm ghost" type="button" onClick={() => navigator.clipboard.writeText(revisedQuote)}>Copy revised quote</button> : null}
+                        <span className="spacer" />
+                        <button className="btn sm" type="button" disabled={pricingMut.isPending || !revisedQuote.trim()} onClick={() => pricingMut.mutate('save-revised')}>Save revised quote</button>
+                        <button className="btn sm pri" type="button" disabled={pricingMut.isPending || !revisedQuote.trim()} onClick={() => pricingMut.mutate('send-revised')}>
+                          {revisedSent ? 'Send revised again' : 'Send revised quote'}
+                        </button>
+                        {enquiry?.client_email && revisedQuote.trim() ? (
+                          <a className="btn sm ghost" href={`mailto:${encodeURIComponent(enquiry.client_email)}?subject=${encodeURIComponent(`Revised quote ${inquiry.enquiry_number}`)}&body=${encodeURIComponent(revisedQuote)}`}>
+                            Open email
+                          </a>
+                        ) : null}
+                      </div>
                     </div>
                   ) : null}
-                </div>
-              )) : <p className="hint" style={{ margin: 0 }}>When quotes come back, choose the best one here.</p>}
+                </>
+              ) : <p className="hint" style={{ margin: 0 }}>When rates come back, add one or more agents to the combined quote. The customer still gets one final quote.</p>}
               {working && inquiry.column !== 'closed' ? (
                 <div className="closebox" style={{ marginTop: 12 }}>
                   <div className="lbl" style={{ marginBottom: 8 }}>Close this inquiry</div>
@@ -511,7 +577,7 @@ function DrawerBody({
             <div className="sec">
               <div className="sec-h">
                 <h3>Details</h3>
-                {isSuperAdmin ? <button type="button" className="btn sm" onClick={() => setEditing((value) => !value)}>{editing ? 'Cancel' : 'Edit details'}</button> : null}
+                {working ? <button type="button" className="btn sm" onClick={() => setEditing((value) => !value)}>{editing ? 'Cancel' : 'Edit details'}</button> : null}
               </div>
               {editing ? (
                 <form className="agform" onSubmit={(event) => { event.preventDefault(); if (requirement.trim().length < 10) { toast.error('The shipment details need at least a short description'); return; } saveMut.mutate(); }}>
@@ -572,20 +638,49 @@ function DrawerBody({
 
 function SendRow({ send, canQuote, canManage, onChanged }: { send: AgentSend; canQuote: boolean; canManage: boolean; onChanged: () => void }) {
   const [quote, setQuote] = useState(send.notes || '');
-  const [editing, setEditing] = useState(canQuote && !send.notes && send.quoted_price == null);
+  const [editing, setEditing] = useState(canQuote && !send.notes && send.quoted_price == null && !send.rate_screenshot_url);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [shot, setShot] = useState(send.rate_screenshot_url || '');
+  useEffect(() => {
+    setQuote(send.notes || '');
+    setShot(send.rate_screenshot_url || '');
+  }, [send.id, send.notes, send.rate_screenshot_url]);
   const rateMut = useMutation({
-    mutationFn: () => saveOperationsRate(send.id, { notes: quote, currency: send.currency }),
+    mutationFn: () => saveOperationsRate(send.id, { notes: quote, currency: send.currency, screenshot_url: shot || send.rate_screenshot_url || null }),
     onSuccess: () => { toast.success('Quote saved'); setEditing(false); onChanged(); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const shotMut = useMutation({
+    mutationFn: async () => {
+      const files = await pickFiles({ accept: 'image/*' });
+      const file = files[0];
+      if (!file) return null;
+      const uploaded = await uploadCrmFile('ops-rates', file);
+      await saveOperationsRate(send.id, { notes: quote || send.notes || undefined, currency: send.currency, screenshot_url: uploaded.url });
+      return uploaded.url;
+    },
+    onSuccess: (url) => {
+      if (!url) return;
+      setShot(url);
+      toast.success('Rate screenshot uploaded');
+      onChanged();
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const bestMut = useMutation({
     mutationFn: async () => {
-      if (!quote.trim() && send.quoted_price == null) throw new Error('Paste the quote first');
-      if (quote !== (send.notes || '')) await saveOperationsRate(send.id, { notes: quote, currency: send.currency });
+      if (!send.is_best && !quote.trim() && send.quoted_price == null && !shot && !send.rate_screenshot_url) {
+        throw new Error('Paste the quote or upload a screenshot first');
+      }
+      if (!send.is_best && quote !== (send.notes || '') && quote.trim()) {
+        await saveOperationsRate(send.id, { notes: quote, currency: send.currency, screenshot_url: shot || send.rate_screenshot_url || null });
+      }
       return chooseOperationsBest(send.id);
     },
-    onSuccess: () => { toast.success('Best quote is now on the enquiry'); onChanged(); },
+    onSuccess: () => {
+      toast.success(send.is_best ? 'Removed from combined quote' : 'Added to combined quote');
+      onChanged();
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const removeMut = useMutation({
@@ -626,19 +721,29 @@ function SendRow({ send, canQuote, canManage, onChanged }: { send: AgentSend; ca
         ) : (
           <span className="hint">—</span>
         )}
+        {shot ? (
+          <a href={shot} target="_blank" rel="noreferrer">
+            <img className="shot" src={shot} alt={`Rate screenshot from ${send.agent_name}`} />
+          </a>
+        ) : null}
+        {canQuote ? (
+          <button type="button" className="btn sm ghost" style={{ marginTop: 8 }} disabled={shotMut.isPending} onClick={() => shotMut.mutate()}>
+            {shotMut.isPending ? 'Uploading…' : shot ? 'Replace screenshot' : 'Upload rate screenshot'}
+          </button>
+        ) : null}
       </td>
       <td>
         <div className="acts">
           {canQuote && editing ? (
-            <button type="button" className="btn sm pri" disabled={rateMut.isPending || !quote.trim()} onClick={() => rateMut.mutate()}>Save</button>
+            <button type="button" className="btn sm pri" disabled={rateMut.isPending || (!quote.trim() && !shot && !send.rate_screenshot_url)} onClick={() => rateMut.mutate()}>Save</button>
           ) : canQuote ? (
             <button type="button" className="btn sm ghost" onClick={() => setEditing(true)}>Edit</button>
           ) : send.is_best ? (
-            <span className="pill ok">✓ Best</span>
+            <span className="pill ok">✓ In quote</span>
           ) : null}
-          {canManage && (quote.trim() || send.notes || send.quoted_price != null) ? (
-            <button type="button" className="btn sm ok" disabled={bestMut.isPending} onClick={() => bestMut.mutate()}>
-              {bestMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Select best
+          {canManage && (quote.trim() || send.notes || send.quoted_price != null || shot || send.rate_screenshot_url) ? (
+            <button type="button" className={send.is_best ? 'btn sm ghost' : 'btn sm ok'} disabled={bestMut.isPending} onClick={() => bestMut.mutate()}>
+              {bestMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} {send.is_best ? 'Remove from quote' : 'Add to combined quote'}
             </button>
           ) : null}
           {canManage ? (

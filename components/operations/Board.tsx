@@ -4,8 +4,8 @@ import { Fragment, useMemo, useState } from 'react';
 import { BoardColumn } from '@/components/operations/BoardColumn';
 import { InquiryCard } from '@/components/operations/InquiryCard';
 import { AgePill, AvatarStack, StatusPill } from '@/components/operations/bits';
-import { COLUMNS, dayShort, formatRoute, inquiryDayKey, quoteShort } from '@/components/operations/opsVisual';
-import type { PipelineInquiry } from '@/lib/api/operations';
+import { COLUMNS, dayShort, formatRoute, inquiryDayKey } from '@/components/operations/opsVisual';
+import type { InquiryShelf, PipelineInquiry } from '@/lib/api/operations';
 
 type LayoutMode = 'list' | 'board';
 type DateFilter = 'all' | 'today' | 'week' | 'month' | 'pick';
@@ -45,7 +45,7 @@ export function Board({
   onOpen: (id: string) => void;
   onNew?: () => void;
   isManager?: boolean;
-  view?: 'live' | 'sent' | 'closed';
+  view?: InquiryShelf;
 }) {
   const [mode, setMode] = useState<LayoutMode>('list');
   const [sort, setSort] = useState<'new' | 'old'>('new');
@@ -63,7 +63,7 @@ export function Board({
   }, [inquiries, listDate, listDay, sort]);
 
   const active = useMemo(
-    () => dated.filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent'),
+    () => dated.filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent' && inquiry.column !== 'revised'),
     [dated],
   );
   const listed = useMemo(() => {
@@ -73,30 +73,26 @@ export function Board({
     return active;
   }, [active, dated, listStatus, view]);
 
-  if (!inquiries.length && isManager && !search) {
+  if (!inquiries.length && !search) {
+    const empty =
+      view === 'sent' ? { title: 'No quotes sent yet', body: 'When you mark a quote as sent, it files here off the live board.' }
+        : view === 'closed' ? { title: 'No closed inquiries', body: 'Closed inquiries and the close reason show in this session.' }
+          : view === 'revised' ? { title: 'No revised quotes yet', body: 'Save a revised quote on an inquiry and it appears here.' }
+            : view === 'all' ? { title: 'No inquiries yet', body: 'Create an inquiry with its ID and assign it to the team.' }
+              : { title: isManager ? 'No live inquiries' : 'Nothing assigned to you yet', body: isManager ? 'Create an inquiry with its ID and assign it to one or more people.' : 'When your manager assigns you an inquiry, it shows up here.' };
     return (
       <>
         <div className="toolbar">
           <h2>{title}</h2>
         </div>
         <div className="empty">
-          <h3>No inquiries yet</h3>
-          Create an inquiry with its ID and assign it to one or more people. It appears on their screen straight away.
-          <div className="acts" style={{ marginTop: 12, justifyContent: 'center' }}>
-            <button className="btn pri" type="button" onClick={onNew}>New inquiry</button>
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  if (!inquiries.length && !search && !isManager) {
-    return (
-      <>
-        <div className="toolbar"><h2>{title}</h2></div>
-        <div className="empty">
-          <h3>Nothing assigned to you yet</h3>
-          When your manager assigns you an inquiry, it shows up here, oldest first.
+          <h3>{empty.title}</h3>
+          {empty.body}
+          {isManager && view === 'live' && onNew ? (
+            <div className="acts" style={{ marginTop: 12, justifyContent: 'center' }}>
+              <button className="btn pri" type="button" onClick={onNew}>New inquiry</button>
+            </div>
+          ) : null}
         </div>
       </>
     );
@@ -144,7 +140,7 @@ export function Board({
             <select className="field sel" id="lsStatus" value={listStatus} onChange={(event) => setListStatus(event.target.value)}>
               <option value="all">On the board</option>
               <option value="open">Still open</option>
-              <option value="best">Best selected</option>
+              <option value="best">Combined quote</option>
             </select>
           </label>
         ) : null}
@@ -181,7 +177,7 @@ export function Board({
           <div className="empty" style={{ marginTop: 12 }}>No inquiries match these filters.</div>
         )
       ) : (
-        <InquiryList rows={listed} total={listed.length} selectedId={selectedId} onOpen={onOpen} showReason={view === 'closed'} />
+        <InquiryList rows={listed} total={listed.length} selectedId={selectedId} onOpen={onOpen} showReason={view === 'closed' || view === 'all'} />
       )}
     </div>
   );
@@ -221,7 +217,7 @@ function InquiryList({
         <table className="ltable">
           <thead>
             <tr>
-              {['Priority', 'Inquiry ID', 'Inquiry date', 'Customer', 'Route', 'Assigned', 'Stage', 'Quotes', 'Best agent', ...(showReason ? ['Close reason'] : [])].map((heading) => (
+              {['Priority', 'Inquiry ID', 'Inquiry date', 'Customer', 'Route', 'Assigned', 'Stage', 'Quotes', 'Combined agents', ...(showReason ? ['Close reason'] : [])].map((heading) => (
                 <th key={heading}>{heading}</th>
               ))}
             </tr>
@@ -231,7 +227,7 @@ function InquiryList({
               const day = inquiryDayKey(inquiry.created_at);
               const heading = day !== lastDay;
               lastDay = day;
-              const best = inquiry.sends.find((send) => send.is_best);
+              const combined = inquiry.sends.filter((send) => send.is_best);
               const route = formatRoute(inquiry);
               return (
                 <Fragment key={inquiry.id}>
@@ -267,11 +263,8 @@ function InquiryList({
                     </td>
                     <td className="num">{inquiry.rates_sent ? `${inquiry.rates_received}/${inquiry.rates_sent}` : '—'}</td>
                     <td className="clip">
-                      {best ? (
-                        <>
-                          {best.agent_name}
-                          {quoteShort(best.notes, best.quoted_price, best.currency) ? ` · ${quoteShort(best.notes, best.quoted_price, best.currency)}` : ''}
-                        </>
+                      {combined.length ? (
+                        combined.map((send) => send.agent_name).join(', ')
                       ) : <span className="hint">—</span>}
                     </td>
                     {showReason ? (

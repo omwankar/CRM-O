@@ -33,15 +33,18 @@ export function StatusPill({ column, closedLabel }: { column: string; closedLabe
   const label =
     column === 'to_send' ? 'To send'
       : column === 'waiting' ? 'Waiting for rates'
-        : column === 'choose_best' ? 'Choose best'
-          : column === 'best_selected' ? 'Best selected'
+        : column === 'choose_best' ? 'Combine rates'
+          : column === 'best_selected' ? 'Combined quote'
             : column === 'quote_sent' ? 'Quote sent'
-              : 'Closed';
+              : column === 'revised' ? 'Revised quote'
+                : 'Closed';
   const cls =
-    column === 'best_selected' || column === 'quote_sent' ? 'ok'
-      : column === 'choose_best' ? 'acc'
-        : column === 'waiting' ? 'warn'
-          : column === 'closed' ? 'crit'
-            : '';
+    column === 'best_selected' ? 'ok'
+      : column === 'quote_sent' ? 'sent'
+        : column === 'revised' ? 'rev'
+          : column === 'choose_best' ? 'acc'
+            : column === 'waiting' ? 'warn'
+              : column === 'closed' ? 'crit'
+                : '';
   return <span className={`pill ${cls}`}>{label}</span>;
 }

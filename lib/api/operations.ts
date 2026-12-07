@@ -23,6 +23,7 @@ export type AgentSend = {
   quoted_price?: number | null;
   currency?: string | null;
   notes?: string | null;
+  rate_screenshot_url?: string | null;
   is_best: boolean;
   vendor_quote_id?: string | null;
 };
@@ -36,7 +37,9 @@ export type InquiryUpdate = {
   created_at: string;
 };
 
-export type BoardColumn = 'to_send' | 'waiting' | 'choose_best' | 'best_selected' | 'quote_sent' | 'closed';
+export type BoardColumn = 'to_send' | 'waiting' | 'choose_best' | 'best_selected' | 'quote_sent' | 'revised' | 'closed';
+
+export type InquiryShelf = 'live' | 'all' | 'sent' | 'closed' | 'revised';
 
 export type PipelineInquiry = {
   id: string;
@@ -135,9 +138,27 @@ export async function addOperationsAgent(
   });
 }
 
+export async function saveOperationsPricing(
+  id: string,
+  input: {
+    profit?: string;
+    final?: string;
+    sent?: boolean;
+    sent_at?: string | null;
+    revised?: string;
+    revised_at?: string | null;
+    revised_sent?: boolean;
+  },
+) {
+  return apiRequest(`/operations/enquiries/${id}/pricing`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
 export async function saveOperationsRate(
   sendId: string,
-  input: { quoted_price?: number | null; notes?: string | null; currency?: string | null },
+  input: { quoted_price?: number | null; notes?: string | null; currency?: string | null; screenshot_url?: string | null },
 ) {
   return apiRequest(`/operations/agents/${sendId}`, {
     method: 'PUT',

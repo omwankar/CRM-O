@@ -3,7 +3,7 @@ import { formatRoute, hasFinalQuote, hasQuoteSent } from '@/components/operation
 import type { PipelineInquiry } from '@/lib/api/operations';
 
 export function InquiryCard({ inquiry, active, onOpen, rank }: { inquiry: PipelineInquiry; active?: boolean; onOpen: () => void; rank?: number | null }) {
-  const best = inquiry.sends.find((send) => send.is_best);
+  const combined = inquiry.sends.filter((send) => send.is_best);
   const route = formatRoute(inquiry);
   const customer = inquiry.prospect_name || inquiry.title || 'No customer';
   const sub = [customer, route].filter(Boolean).join(' · ');
@@ -22,10 +22,10 @@ export function InquiryCard({ inquiry, active, onOpen, rank }: { inquiry: Pipeli
           <span className="pill crit" title={inquiry.outcome || 'Closed'}>
             {(inquiry.outcome || 'Closed').split('\n')[0]}
           </span>
-        ) : best ? (
+        ) : combined.length ? (
           <span className="price">
-            ✓ {best.agent_name}
-            {hasQuoteSent(inquiry.client_price_notes) ? <span className="pill ok"> Quote sent</span> : hasFinalQuote(inquiry.client_price_notes) ? <span className="pill ok"> Final ready</span> : null}
+            ✓ {combined.map((send) => send.agent_name).join(', ')}
+            {inquiry.column === 'revised' ? <span className="pill rev"> Revised</span> : hasQuoteSent(inquiry.client_price_notes) ? <span className="pill sent"> Quote sent</span> : hasFinalQuote(inquiry.client_price_notes) ? <span className="pill ok"> Final ready</span> : null}
           </span>
         ) : (
           <span className="hint mono">
