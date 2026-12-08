@@ -63,7 +63,7 @@ export function Board({
   }, [inquiries, listDate, listDay, sort]);
 
   const active = useMemo(
-    () => dated.filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent' && inquiry.column !== 'revised'),
+    () => dated.filter((inquiry) => !['closed', 'quote_sent', 'revised', 'shipment'].includes(inquiry.column)),
     [dated],
   );
   const listed = useMemo(() => {
@@ -78,6 +78,7 @@ export function Board({
       view === 'sent' ? { title: 'No quotes sent yet', body: 'When you mark a quote as sent, it files here off the live board.' }
         : view === 'closed' ? { title: 'No closed inquiries', body: 'Closed inquiries and the close reason show in this session.' }
           : view === 'revised' ? { title: 'No revised quotes yet', body: 'Save a revised quote on an inquiry and it appears here.' }
+            : view === 'shipments' ? { title: 'No shipments yet', body: 'Close an inquiry as Won and its shipment opens here.' }
             : view === 'all' ? { title: 'No inquiries yet', body: 'Create an inquiry with its ID and assign it to the team.' }
               : { title: isManager ? 'No live inquiries' : 'Nothing assigned to you yet', body: isManager ? 'Create an inquiry with its ID and assign it to one or more people.' : 'When your manager assigns you an inquiry, it shows up here.' };
     return (
@@ -258,6 +259,7 @@ function InquiryList({
                     <td>
                       <StatusPill
                         column={inquiry.column}
+                        shipmentStatus={inquiry.shipment?.status}
                         closedLabel={inquiry.column === 'closed' ? (inquiry.outcome?.split(' — ')[0] || 'Closed') : undefined}
                       />
                     </td>

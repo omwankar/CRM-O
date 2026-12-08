@@ -75,7 +75,7 @@ export function RegisterTable({ inquiries, onOpen }: { inquiries: PipelineInquir
                   <td className="num" style={{ color: 'var(--ok)' }}>{pricing.revised || pricing.final || '—'}</td>
                   <td>{combined.length ? combined.map((send) => send.agent_name).join(', ') : '—'}</td>
                   <td>{combined.length ? [...new Set(combined.map((send) => send.user_name))].join(', ') : '—'}</td>
-                  <td><StatusPill column={inquiry.column} /></td>
+                  <td><StatusPill column={inquiry.column} shipmentStatus={inquiry.shipment?.status} /></td>
                   <td>
                     <Link href={`/dashboard/enquiries/${inquiry.id}`} onClick={(event) => event.stopPropagation()}>Open ↗</Link>
                   </td>

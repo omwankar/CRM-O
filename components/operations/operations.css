@@ -87,6 +87,42 @@
 .ops .wk.shelf.revised{border-color:#C9A227;background:#FFF3D6;border-style:solid}
 .ops .wk.shelf.sent{border-color:#5E2A8C;background:#EDE4F5;border-style:solid}
 .ops .wk.shelf.closed{border-color:#B42318;background:#F8E4E4;border-style:solid}
+.ops .wk.shelf.ship{border-color:#0F6E6E;background:#E2F3F1;border-style:solid}
+.ops .pill.ship{background:#E2F3F1;color:#0F6E6E}
+.ops .drawer.wide{width:min(1320px,100%);overflow:hidden}
+.ops .dsplit{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);height:100%}
+.ops .dsplit>.shipws,.ops .dsplit>.dside{overflow-y:auto;min-height:0}
+.ops .dsplit>.dside{border-left:1px solid var(--line)}
+@media (max-width:1000px){.ops .drawer.wide{overflow-y:auto}.ops .dsplit{grid-template-columns:1fr;height:auto}.ops .dsplit>.dside{border-left:0;border-top:1px solid var(--line)}}
+.ops .shipws{background:var(--bg)}
+.ops .shipload{display:flex;gap:8px;align-items:center;padding:24px 20px;color:var(--muted)}
+.ops .shiphead{padding:16px 20px;border-bottom:1px solid var(--line-soft);display:flex;gap:12px;justify-content:space-between;align-items:flex-start;position:sticky;top:0;background:var(--bg);z-index:2}
+.ops .shipeta{text-align:right;font-weight:600}
+.ops .shipeta .mono{font-family:var(--f-mono);font-size:16px}
+.ops .shipprog{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:16px 20px 12px;border-bottom:1px solid var(--line-soft)}
+.ops .shipprog .step{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.ops .shipprog .step::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
+.ops .shipprog .step:first-child::before{display:none}
+.ops .shipprog .step.on::before{background:#0F6E6E}
+.ops .shipprog .node{position:relative;z-index:1;width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid var(--line)}
+.ops .shipprog .step.on .node{background:#0F6E6E;border-color:#0F6E6E}
+.ops .shipprog .step.now .node{box-shadow:0 0 0 4px #CDE9E5}
+.ops .shipprog .txt{font-size:11px;color:var(--muted);line-height:1.25}
+.ops .shipprog .step.on .txt{color:var(--fg);font-weight:600}
+.ops .shiptabs{padding:12px 20px 0}
+.ops .shiptabs .tabs{display:inline-flex}
+.ops .shipgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.ops .shipgrid label{display:flex;flex-direction:column;gap:4px}
+@media (max-width:640px){.ops .shipgrid{grid-template-columns:1fr}.ops .shipprog .txt{font-size:9px}}
+.ops .trackform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px}
+.ops .trackform label{display:flex;flex-direction:column;gap:4px}
+.ops .trackform .grow{flex:1 1 180px}
+.ops .shiptable{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ops .shiptable th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--sunk);padding:7px 10px}
+.ops .shiptable td{padding:8px 10px;border-top:1px solid var(--line-soft);vertical-align:top}
+.ops .shiptable td.acts{white-space:nowrap;text-align:right}
+.ops .shiptable td.fname{word-break:break-word}
+.ops .shiptable .field{width:100%}
 .ops .pill.sent{background:#EDE4F5;color:#5E2A8C}
 .ops .pill.rev{background:#FFF3D6;color:#8A5A00}
 .ops .achips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}

@@ -1,4 +1,5 @@
 import { ageParts, initial, personHue } from '@/components/operations/opsVisual';
+import { milestoneLabel } from '@/lib/api/operations';
 
 export function Avatar({ name, size = 'm' }: { name: string; size?: 's' | 'm' }) {
   return (
@@ -25,7 +26,10 @@ export function AgePill({ createdAt, closed }: { createdAt: string; closed?: boo
   return <span className={`pill ${cls} age`} title="Inquiry date">{age.label}</span>;
 }
 
-export function StatusPill({ column, closedLabel }: { column: string; closedLabel?: string }) {
+export function StatusPill({ column, closedLabel, shipmentStatus }: { column: string; closedLabel?: string; shipmentStatus?: string | null }) {
+  if (column === 'shipment') {
+    return <span className="pill ship">Won – {milestoneLabel(shipmentStatus)}</span>;
+  }
   if (closedLabel) {
     const cls = closedLabel === 'Lost' ? 'crit' : closedLabel === 'No response' ? 'warn' : '';
     return <span className={`pill ${cls}`}>{closedLabel}</span>;
@@ -37,9 +41,11 @@ export function StatusPill({ column, closedLabel }: { column: string; closedLabe
           : column === 'best_selected' ? 'Combined quote'
             : column === 'quote_sent' ? 'Quote sent'
               : column === 'revised' ? 'Revised quote'
-                : 'Closed';
+                : column === 'shipment' ? 'Won · shipment'
+                  : 'Closed';
   const cls =
-    column === 'best_selected' ? 'ok'
+    column === 'shipment' ? 'ship'
+      : column === 'best_selected' ? 'ok'
       : column === 'quote_sent' ? 'sent'
         : column === 'revised' ? 'rev'
           : column === 'choose_best' ? 'acc'

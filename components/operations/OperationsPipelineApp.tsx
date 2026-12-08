@@ -15,6 +15,10 @@ import { PeopleFilter } from '@/components/operations/PeopleFilter';
 import { PipelineHeader, type OpsTab } from '@/components/operations/PipelineHeader';
 import { RegisterTable } from '@/components/operations/RegisterTable';
 
+function isLive(column: string) {
+  return column !== 'closed' && column !== 'quote_sent' && column !== 'revised' && column !== 'shipment';
+}
+
 export function OperationsPipelineApp() {
   const qc = useQueryClient();
   const { user, profile, isSuperAdmin, inOperations, isLoading: authLoading } = useCurrentUser();
@@ -49,7 +53,8 @@ export function OperationsPipelineApp() {
       if (shelf === 'sent' && inquiry.column !== 'quote_sent') return false;
       if (shelf === 'closed' && inquiry.column !== 'closed') return false;
       if (shelf === 'revised' && inquiry.column !== 'revised') return false;
-      if (shelf === 'live' && (inquiry.column === 'quote_sent' || inquiry.column === 'closed' || inquiry.column === 'revised')) return false;
+      if (shelf === 'shipments' && inquiry.column !== 'shipment') return false;
+      if (shelf === 'live' && !isLive(inquiry.column)) return false;
       if (personId && !inquiry.operators.some((operator) => operator.user_id === personId)) return false;
       if (!needle) return true;
       const hay = [
@@ -108,11 +113,12 @@ export function OperationsPipelineApp() {
                 personId={personId}
                 onPerson={setPersonId}
                 meId={user?.id}
-                liveCount={(data?.inquiries || []).filter((inquiry) => inquiry.column !== 'closed' && inquiry.column !== 'quote_sent' && inquiry.column !== 'revised').length}
+                liveCount={(data?.inquiries || []).filter((inquiry) => isLive(inquiry.column)).length}
                 allCount={(data?.inquiries || []).length}
                 sentCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'quote_sent').length}
                 closedCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'closed').length}
                 revisedCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'revised').length}
+                shipmentCount={(data?.inquiries || []).filter((inquiry) => inquiry.column === 'shipment').length}
                 shelf={shelf}
                 onShelf={setShelf}
                 onAddFromCrm={() => setSettings(true)}
@@ -125,6 +131,7 @@ export function OperationsPipelineApp() {
                     shelf === 'sent' ? 'Quote sent'
                       : shelf === 'closed' ? 'Closed'
                         : shelf === 'revised' ? 'Revised quotes'
+                          : shelf === 'shipments' ? 'Shipments'
                           : shelf === 'all' ? 'All inquiries'
                             : focusPerson ? `${focusPerson.full_name}'s inquiries` : 'Live inquiries'
                   }

@@ -27,6 +27,7 @@ import { AgePill, Avatar, StatusPill } from '@/components/operations/bits';
 import { AGENT_MODES, agentCountries, formatRoute, matchesAgentFilter, parsePricingNotes, quoteText } from '@/components/operations/opsVisual';
 import { formatUkDate, formatUkDateTime } from '@/lib/date';
 import { opsFontClass } from '@/components/operations/opsFonts';
+import { ShipmentWorkspace } from '@/components/operations/ShipmentWorkspace';
 
 export function InquiryDrawer({
   inquiry,
@@ -46,19 +47,28 @@ export function InquiryDrawer({
   onDismiss: () => void;
 }) {
   if (!inquiry || typeof document === 'undefined') return null;
+  const won = inquiry.column === 'shipment';
+  const body = (
+    <DrawerBody
+      inquiry={inquiry}
+      userId={userId}
+      isSuperAdmin={isSuperAdmin}
+      team={team}
+      agents={agents}
+      onChanged={onChanged}
+      onDismiss={onDismiss}
+    />
+  );
   return createPortal(
     <div className={`${opsFontClass} ops`}>
       <div className="dscrim" onMouseDown={onDismiss} />
-      <aside className="drawer" role="dialog" aria-label={`Inquiry ${inquiry.enquiry_number}`}>
-        <DrawerBody
-          inquiry={inquiry}
-          userId={userId}
-          isSuperAdmin={isSuperAdmin}
-          team={team}
-          agents={agents}
-          onChanged={onChanged}
-          onDismiss={onDismiss}
-        />
+      <aside className={won ? 'drawer wide' : 'drawer'} role="dialog" aria-label={`Inquiry ${inquiry.enquiry_number}`}>
+        {won ? (
+          <div className="dsplit">
+            <ShipmentWorkspace inquiry={inquiry} onChanged={onChanged} />
+            <div className="dside">{body}</div>
+          </div>
+        ) : body}
       </aside>
     </div>,
     document.body,
@@ -150,6 +160,7 @@ function DrawerBody({
   }, [onDismiss]);
 
   const working = inquiry.operators.some((operator) => operator.user_id === userId) || Boolean(isSuperAdmin);
+  const closed = inquiry.column === 'closed' || inquiry.column === 'shipment';
   const bests = inquiry.sends.filter((send) => send.is_best);
   const route = formatRoute(inquiry);
   const customerName = inquiry.prospect_name || inquiry.title || 'Inquiry';
@@ -196,7 +207,18 @@ function DrawerBody({
   });
   const closeMut = useMutation({
     mutationFn: () => closeOperationsEnquiry(inquiry.id, { outcome: closeOutcome, remark: closeRemark.trim() || null }),
-    onSuccess: () => { toast.success('Inquiry closed'); setConfirm(null); onDismiss(); onChanged(); },
+    onSuccess: () => {
+      setConfirm(null);
+      setCloseRemark('');
+      if (closeOutcome === 'Won') {
+        toast.success('Won — shipment opened');
+        qc.invalidateQueries({ queryKey: ['ops-shipment', inquiry.id] });
+      } else {
+        toast.success(closed ? 'Outcome updated' : 'Inquiry closed');
+        onDismiss();
+      }
+      onChanged();
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const pricingMut = useMutation({
@@ -271,7 +293,7 @@ function DrawerBody({
           <div className="cust">{customerName}</div>
           <div className="route">
             {route ? <span className="lane">{route}</span> : null}
-            <StatusPill column={inquiry.column} />
+            <StatusPill column={inquiry.column} shipmentStatus={inquiry.shipment?.status} />
             <AgePill createdAt={inquiry.created_at} />
             <span>Inquiry date {formatUkDate(inquiry.created_at)}</span>
             <Link href={`/dashboard/enquiries/${inquiry.id}`}>Open in CRM ↗</Link>
@@ -427,22 +449,34 @@ function DrawerBody({
                   ) : null}
                 </>
               ) : <p className="hint" style={{ margin: 0 }}>When rates come back, add one or more agents to the combined quote. The customer still gets one final quote.</p>}
-              {working && inquiry.column !== 'closed' ? (
+              {working ? (
                 <div className="closebox" style={{ marginTop: 12 }}>
-                  <div className="lbl" style={{ marginBottom: 8 }}>Close this inquiry</div>
+                  <div className="lbl" style={{ marginBottom: 8 }}>
+                    {closed ? `Update outcome${inquiry.outcome ? ` · now ${inquiry.outcome.split(' — ')[0]}` : ''}` : 'Close this inquiry'}
+                  </div>
                   <div className="closeform">
                     <label htmlFor="clStatus">
                       <span className="lbl">Outcome</span>
                       <select className="field" id="clStatus" value={closeOutcome} onChange={(event) => setCloseOutcome(event.target.value)}>
-                        {['Closed', 'Lost', 'No response', 'Follow-up closed'].map((item) => <option key={item}>{item}</option>)}
+                        {['Won', 'Closed', 'Lost', 'No response', 'Follow-up closed'].map((item) => <option key={item}>{item}</option>)}
                       </select>
                     </label>
                     <label htmlFor="clRemark" className="grow">
                       <span className="lbl">Remark</span>
-                      <textarea className="field" id="clRemark" rows={2} value={closeRemark} onChange={(event) => setCloseRemark(event.target.value)} placeholder="e.g. Customer went with another forwarder at a lower rate / No reply after 3 follow-ups" />
+                      <textarea
+                        className="field"
+                        id="clRemark"
+                        rows={2}
+                        value={closeRemark}
+                        onChange={(event) => setCloseRemark(event.target.value)}
+                        placeholder={closeOutcome === 'Won' ? 'e.g. Customer confirmed booking on the combined rate' : 'e.g. Customer went with another forwarder at a lower rate / No reply after 3 follow-ups'}
+                      />
                     </label>
-                    <button className="btn" type="button" disabled={closeMut.isPending} onClick={() => closeMut.mutate()}>Close inquiry</button>
+                    <button className={closeOutcome === 'Won' ? 'btn pri' : 'btn'} type="button" disabled={closeMut.isPending} onClick={() => closeMut.mutate()}>
+                      {closeOutcome === 'Won' ? 'Mark as won' : closed ? 'Update outcome' : 'Close inquiry'}
+                    </button>
                   </div>
+                  {closeOutcome === 'Won' && !closed ? <p className="hint" style={{ margin: '8px 0 0' }}>A shipment opens with route, mode, weight and carrier filled from this inquiry.</p> : null}
                 </div>
               ) : null}
             </div>

@@ -11,6 +11,7 @@ export function PeopleFilter({
   sentCount,
   closedCount,
   revisedCount,
+  shipmentCount,
   shelf,
   onShelf,
   onAddFromCrm,
@@ -24,6 +25,7 @@ export function PeopleFilter({
   sentCount: number;
   closedCount: number;
   revisedCount: number;
+  shipmentCount: number;
   shelf: InquiryShelf;
   onShelf: (shelf: InquiryShelf) => void;
   onAddFromCrm?: () => void;
@@ -43,7 +45,7 @@ export function PeopleFilter({
         <div className="nm">All inquiries</div>
         <div className="ct">
           <span className="big">{allCount}</span>
-          live, sent, revised &amp; closed
+          live, sent, revised, won &amp; closed
         </div>
       </button>
       {onAddFromCrm ? (
@@ -98,6 +100,19 @@ export function PeopleFilter({
         <div className="ct">
           <span className="big">{sentCount}</span>
           filed, not on the live board
+        </div>
+      </button>
+      <button
+        type="button"
+        className="wk shelf ship"
+        aria-pressed={shelf === 'shipments'}
+        onClick={() => onShelf(shelf === 'shipments' ? 'live' : 'shipments')}
+      >
+        <span className="av" style={{ background: '#0F6E6E', fontSize: 9 }}>SHP</span>
+        <div className="nm">Shipments</div>
+        <div className="ct">
+          <span className="big">{shipmentCount}</span>
+          won, booking to delivery
         </div>
       </button>
       <button

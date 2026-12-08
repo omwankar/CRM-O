@@ -132,7 +132,7 @@ export function ActivityFeed({
                     {inquiry?.prospect_name || ''}
                     {inquiry && formatRoute(inquiry) ? ` · ${formatRoute(inquiry)}` : ''}
                   </span>
-                  {inquiry ? <StatusPill column={inquiry.column} closedLabel={inquiry.column === 'closed' ? (inquiry.outcome?.split(' — ')[0] || 'Closed') : undefined} /> : <span className="pill crit">Deleted</span>}
+                  {inquiry ? <StatusPill column={inquiry.column} shipmentStatus={inquiry.shipment?.status} closedLabel={inquiry.column === 'closed' ? (inquiry.outcome?.split(' — ')[0] || 'Closed') : undefined} /> : <span className="pill crit">Deleted</span>}
                   <span className="pill">{group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}</span>
                   {!isOpen && last ? (
                     <span className="updlast">
