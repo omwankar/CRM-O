@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logistics CRM</title>
+<!--
+  Logistics CRM: front-end prototype in a single file.
+  Open it in any browser. No build step, no server, no frameworks.
+  All companies, people and figures are sample data. Buttons that would save
+  something show a notice instead; connect them to your backend when you build it.
+  Pages are addressed by URL hash, e.g. crm.html#/hq/invoices or #/partner/leads.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  --ink:#14171F;--ink-2:#3A404C;--muted:#5B6270;--line:#E3E6EB;--line-2:#EEF0F3;--ground:#F6F7F9;--card:#FFFFFF;
+  --accent:#1D4ED8;--accent-hover:#1A3FA8;--side:#111827;--side-hover:#1F2937;--side-on:#1E3A8A;--side-text:#C9CED6;--side-label:#9CA3AF;
+  --radius:12px;
+}
+body.partner{--accent:#0F6B5F;--accent-hover:#0B5A50;--side:#0B2E2A;--side-hover:#123F39;--side-on:#0F5E54}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--ground);font-size:14px;line-height:1.45}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+h1,h2,h3{margin:0}
+.display{font-family:"Space Grotesk",Inter,sans-serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.side{width:270px;flex:none;background:var(--side);padding:20px 12px 24px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{flex:1;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px}
+.topbar{display:none}
+.brand{display:flex;align-items:center;gap:10px;padding:0 12px 4px}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Space Grotesk",sans-serif;font-weight:700}
+.brand-name{font-family:"Space Grotesk",sans-serif;font-size:17px;font-weight:600;color:#fff}
+.brand-sub{padding:2px 12px 10px;font-size:13px;color:#B7BDC8}
+.viewswitch{display:flex;gap:4px;margin:0 8px 8px;padding:3px;background:rgba(255,255,255,.08);border-radius:10px}
+.viewswitch button{flex:1;min-height:36px;border:none;border-radius:8px;background:transparent;color:#C9CED6;font:500 13px Inter,sans-serif;cursor:pointer}
+.viewswitch button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.grp{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0 12px;border:none;border-radius:8px;background:transparent;color:#E5E7EB;font:600 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.grp:hover{background:var(--side-hover)}
+.grp .chev{color:var(--side-label);font-weight:400}
+.navlabel{font-size:12px;color:var(--side-label);padding:16px 12px 6px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:0 12px 0 22px;border-radius:8px;color:var(--side-text);text-decoration:none;font-size:14px}
+.item:hover{background:var(--side-hover);color:#fff}
+.item[aria-current="page"]{background:var(--side-on);color:#fff;font-weight:500}
+.item.hl{outline:2px solid #93AEF0;outline-offset:-2px;color:#fff}
+.newtag{font-size:11px;font-weight:600;padding:2px 6px;border-radius:999px;background:#FDF1DC;color:#7A4A00}
+.count{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#FDF1DC;color:#7A4A00}
+
+/* Components */
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.crumb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.head h1{margin-top:6px;font-family:"Space Grotesk",sans-serif;font-size:28px;font-weight:600}
+.intro{font-size:14px;color:var(--ink-2);margin-top:4px;max-width:760px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:1px solid transparent}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-hover);color:#fff}
+.btn-secondary{background:#fff;color:var(--ink);border-color:#D5D9E0}
+.btn-secondary:hover{background:#F6F7F9;color:var(--ink)}
+.btn-sm{min-height:34px;padding:0 12px;font-size:13px}
+.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:500;padding:3px 8px;border-radius:999px;width:fit-content;white-space:nowrap}
+.tone-amber{background:#FDF1DC;color:#7A4A00}.tone-red{background:#FDECEA;color:#A8201A}.tone-green{background:#E3F4EA;color:#0B6B3F}
+.tone-blue{background:#E8EEFC;color:#1A44B8}.tone-teal{background:#DDF3EF;color:#0B5A50}.tone-gray{background:#EEF0F3;color:#3A404C}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:16px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.kpi .l{font-size:13px;color:var(--muted)}.kpi .v{font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:600}.kpi .n{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 14px;border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer;border:1px solid #D5D9E0;background:#fff;color:var(--ink-2)}
+.tab[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.search{min-height:44px;width:300px;max-width:100%;padding:0 14px;border:1px solid #D5D9E0;border-radius:8px;font:14px Inter,sans-serif}
+.tablecard{padding:8px 8px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{font-size:14px;padding:12px;border-bottom:1px solid var(--line-2);white-space:nowrap;color:var(--ink-2)}
+td:first-child{font-weight:600;color:var(--ink)}
+tr:last-child td{border-bottom:none}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:24px 12px;color:var(--muted);font-size:14px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.prow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line-2)}
+.prow .a{font-size:14px;font-weight:500}.prow .b{font-size:13px;color:var(--muted);margin-top:2px}
+.board{overflow-x:auto}
+.board-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(210px,1fr));gap:14px}
+.col{background:#EDEFF3;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.col h2{font-size:14px;font-weight:600;padding:2px 4px}.col h2 span{font-weight:400;color:var(--muted)}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;color:var(--ink);text-decoration:none}
+a.kcard:hover{border-color:#B9C3D6;color:var(--ink)}
+.kcard .t{font-size:14px;font-weight:600}.kcard .s{font-size:13px;color:var(--ink-2)}.kcard .v{font-size:13px;font-weight:600;border-top:1px solid var(--line-2);padding-top:8px}
+.week{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px}
+.day{display:flex;flex-direction:column;gap:8px;min-height:240px;border:1px solid var(--line-2);border-radius:10px;padding:10px}
+.ev{font-size:13px;padding:8px 10px;border-radius:8px;display:flex;flex-direction:column;gap:2px}
+.ev b{font-weight:500}
+.ageing{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:13px;color:var(--ink-2)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.step{width:100%;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;font:inherit;color:var(--ink)}
+.step:hover{border-color:#B9C3D6}
+.step[aria-pressed="true"]{border-color:var(--accent);outline:1px solid var(--accent);background:#F7F9FF}
+.stepnum{width:32px;height:32px;border-radius:50%;background:#EEF0F3;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+.step[aria-pressed="true"] .stepnum{background:var(--accent);color:#fff}
+.lbl{font-size:12px;color:var(--muted)}
+.chip{font-size:12px;padding:3px 8px;border-radius:6px;background:#E8EEFC;color:#1A44B8}
+.dark{background:var(--ink);border-radius:12px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;color:#fff}
+.stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.stages li{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.bar{height:6px;border-radius:3px;background:#D5D9E0}.bar.done{background:var(--accent)}.bar.current{background:#93AEF0}
+.milestones{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.milestones li{display:flex;flex-direction:column;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #C3C8D1;background:#fff;flex:none}
+.dot.done{background:var(--accent);border-color:var(--accent)}.dot.current{border-color:var(--accent)}
+.split{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.split>.wide{flex:2 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.split>.narrow{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px 24px}
+.dl .k{font-size:12px;color:var(--muted)}.dl .v{font-size:14px;margin-top:2px}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.timeline li{display:flex;gap:12px}.timeline .bullet{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:6px;flex:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+select.inline{min-height:36px;border:1px solid #D5D9E0;border-radius:8px;padding:0 8px;font:13px Inter,sans-serif}
+
+@media (max-width: 900px){
+  .app{flex-direction:column}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--side);padding:10px 16px;position:sticky;top:0;z-index:5}
+  .topbar .brand{padding:0}
+  .topbar button{min-height:40px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:0 14px;font:500 14px Inter,sans-serif}
+  .side{display:none;width:100%;height:auto;position:static}
+  body.nav-open .side{display:flex}
+  .main{padding:20px 16px 40px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi .v{font-size:22px}
+  .head h1{font-size:24px}
+  .stages,.milestones{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{.side,.topbar,.actions,.tabs,.toolbar{display:none!important}.main{padding:0}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true">L</span><span class="brand-name">Logistics CRM</span></div>
+  <button type="button" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
+</div>
+<div class="app">
+  <nav class="side" id="side" aria-label="Main"></nav>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DATA (sample). Cell values like "g:Paid" render as a coloured status label:
+   g green, a amber, r red, b blue, n grey, t teal.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const HQ_GROUPS = [
+  ["workspace", "My workspace"], ["time", "My time"], ["sales", "Sales"], ["ops", "Operations"],
+  ["finance", "Finance"], ["people", "People (HR)"], ["compliance", "Compliance"], ["franchise", "Franchise network"],
+  ["insights", "Insights"], ["resources", "Resources"], ["admin", "Admin"]
+];
+const PARTNER_GROUPS = [["work", "My work"], ["money", "Money"], ["network", "Network"]];
+
+// Main CRM modules
+const CRM_MODULES = [
+{ id: "dashboard", g: "workspace", t: "Dashboard", p: "+ New enquiry", link: ["Workflows.dc.html", "Department workflows"],
+kpis: [["Open enquiries", "12", "4 new today"], ["Quotes awaiting reply", "6", "2 expire this week"], ["Jobs in transit", "61", "4 exceptions"], ["Overdue invoices", "£88.1k", "41 invoices"]],
+panels: [
+["My tasks today", [["Follow up quote v2: Northwind Retail", "Sales · due 12:00", "a:Due today"], ["Call Thistle Drinks: no reply for 8 days", "Sales", "r:Overdue"], ["Approve waiting time on LGX-24817", "Operations", "a:Due today"], ["Approve leave: J. Mensah, 21 to 22 Dec", "HR", "n:Pending"]]],
+["Alerts", [["Customs hold on LGX-24776", "Commercial invoice missing · 2 h ago", "a:Operations"], ["Indigo Mills on credit hold", "£9,920 overdue 38 days", "r:Finance"], ["Goods in transit insurance renews in 28 days", "15 Dec 2026", "a:Compliance"]]],
+["Pipeline by stage", [["Enquiry", "6 opportunities · £58k / month"], ["Qualified", "4 opportunities · £39k / month"], ["Quoted", "5 opportunities · £71k / month"], ["Negotiation", "3 opportunities · £68k / month"]]],
+["Who is in today", [["Present", "44 of 48, including 2 late"], ["On leave", "3"], ["Not clocked in", "1", "a:Check"]]]
+]},
+{ id: "tasks", g: "workspace", t: "Tasks", p: "+ New task", tabs: ["All", "Open", "Overdue", "Done"], tc: 5,
+cols: ["Task", "Related to", "Owner", "Due", "Priority", "Status"],
+rows: [["Follow up quote v2", "Northwind Retail · OPP-3381", "Priya S.", "17 Nov", "a:High", "b:Open"], ["Chase POD from driver", "LGX-24772 · Fernhill Distillery", "Sam K.", "17 Nov", "a:High", "r:Overdue"], ["Send revised rates", "Halden Home", "Priya S.", "18 Nov", "n:Medium", "b:Open"], ["Book trial collection", "Greenline Grocers", "Sam K.", "19 Nov", "n:Medium", "b:Open"], ["Renew goods in transit cover", "Insurance", "Office manager", "15 Dec", "n:Medium", "b:Open"], ["Credit check", "Ashby Building Supplies", "Ruth O.", "14 Nov", "a:High", "r:Overdue"], ["Onboarding call", "Vale Medical", "Jordan S.", "12 Nov", "n:Low", "g:Done"]] },
+{ id: "calendar", g: "workspace", t: "Calendar", p: "+ New event", s: "Week view",
+cal: [["Mon 16 Nov", [["09:00", "Sales stand-up", "blue"], ["14:00", "Halden Home: rate review", "green"]]], ["Tue 17 Nov", [["09:00", "Sales stand-up", "blue"], ["11:30", "Site visit: Greenline Grocers", "green"], ["16:00", "Exceptions review", "amber"]]], ["Wed 18 Nov", [["09:00", "Sales stand-up", "blue"], ["13:00", "J. Mensah: half day", "gray"]]], ["Thu 19 Nov", [["10:00", "Quarterly review: Brooks & Finch", "green"], ["15:00", "Customs update webinar", "gray"]]], ["Fri 20 Nov", [["09:00", "Sales stand-up", "blue"], ["12:00", "Month-end prep", "amber"]]]] },
+{ id: "alerts", g: "workspace", t: "Alerts & notifications", p: "Mark all read", s: "Alert settings", tabs: ["All", "Operations", "Sales", "Finance", "Compliance"], tc: 1,
+cols: ["Alert", "Module", "Related to", "When", "Status"],
+rows: [["Customs hold: commercial invoice missing", "Operations", "LGX-24776", "2 h ago", "r:Unread"], ["Waiting time needs approval", "Operations", "LGX-24817", "Today 07:10", "r:Unread"], ["Quote expires in 2 days", "Sales", "Halden Home", "Today 08:00", "r:Unread"], ["Account put on credit hold", "Finance", "Indigo Mills", "Yesterday", "n:Read"], ["Insurance renews in 28 days", "Compliance", "Goods in transit", "Yesterday", "n:Read"], ["Damaged pallet reported", "Operations", "LGX-24769", "13 Nov", "g:Resolved"]] },
+{ id: "announcements", g: "workspace", t: "Announcements", p: "+ New announcement",
+panels: [["Pinned", [["New CRM menu goes live on Mon 23 Nov", "Admin · 16 Nov · all staff", "b:Pinned"], ["Christmas collection cut-off: Fri 18 Dec", "Operations · 12 Nov · all staff", "b:Pinned"]]], ["Recent", [["Fuel surcharge set to 14% for December", "Sales · 10 Nov · sales and finance"], ["Welcome Jordan S. to the sales team", "HR · 2 Nov · all staff"], ["Fire drill on Thursday at 10:00", "Admin · 30 Oct · Daventry office"]]]] },
+{ id: "clock", g: "time", t: "Clock in/out", p: "View timesheet", clock: true,
+cols: ["Day", "Clock in", "Clock out", "Break", "Hours", "Status"],
+rows: [["Tue 17 Nov", "08:47", "—", "—", "—", "b:Working"], ["Mon 16 Nov", "08:52", "17:31", "45 min", "7 h 54 m", "g:On time"], ["Fri 13 Nov", "09:14", "17:40", "30 min", "7 h 56 m", "a:Late"], ["Thu 12 Nov", "08:55", "17:20", "45 min", "7 h 40 m", "g:On time"], ["Wed 11 Nov", "—", "—", "—", "—", "n:Annual leave"]] },
+{ id: "timesheet", g: "time", t: "Timesheet", p: "Submit week", s: "+ Add time",
+kpis: [["Logged this week", "10.5 h", "Target 37.5 h"], ["On jobs and projects", "9.5 h", "90% of logged time"], ["Overtime", "0 h", "This week"], ["Status", "Draft", "Submit by Fri 20 Nov"]],
+cols: ["Date", "Job or project", "Activity", "Hours", "Status"],
+rows: [["Tue 17 Nov", "OPP-3381 · Northwind Retail", "Quote revision", "2.5", "n:Draft"], ["Tue 17 Nov", "Internal", "Sales stand-up", "0.5", "n:Draft"], ["Mon 16 Nov", "LGX-24817 · Brooks & Finch", "Customs clearance", "3.0", "n:Draft"], ["Mon 16 Nov", "PRJ-112 · Greenline trial", "Route planning", "4.0", "n:Draft"], ["Mon 16 Nov", "Internal", "Training", "0.5", "n:Draft"], ["Week of 9 Nov", "All", "Week total", "37.5", "g:Approved"]] },
+{ id: "myleave", g: "time", t: "My leave", p: "Request leave",
+kpis: [["Annual leave left", "13 days", "of 25, after pending"], ["Taken this year", "10 days", "Annual leave"], ["Pending", "1 request", "2 days"], ["Sick leave", "1 day", "This year"]],
+cols: ["Type", "From", "To", "Days", "Approver", "Status"],
+rows: [["Annual leave", "21 Dec 2026", "22 Dec 2026", "2", "Line manager", "a:Pending"], ["Annual leave", "11 Nov 2026", "11 Nov 2026", "1", "Line manager", "g:Approved"], ["Sick leave", "3 Nov 2026", "3 Nov 2026", "1", "Line manager", "g:Recorded"], ["Annual leave", "17 Aug 2026", "21 Aug 2026", "5", "Line manager", "g:Approved"], ["Annual leave", "26 May 2026", "29 May 2026", "4", "Line manager", "g:Approved"]] },
+{ id: "punch", g: "time", t: "Punch requests", p: "+ New request", tabs: ["All", "Pending", "Approved", "Rejected"], tc: 5,
+cols: ["Date", "Missed punch", "Requested time", "Reason", "Approver", "Status"],
+rows: [["16 Nov", "Break end", "13:15", "App did not register", "Line manager", "a:Pending"], ["13 Nov", "Clock out", "17:40", "Late collection, forgot to clock out", "Line manager", "g:Approved"], ["5 Nov", "Clock in", "08:30", "Phone battery died", "Line manager", "g:Approved"], ["28 Oct", "Clock out", "18:10", "No reason given", "Line manager", "r:Rejected"]] },
+{ id: "enquiries", g: "sales", t: "Enquiries", p: "+ New enquiry", link: ["Main.dc.html", "Board view"], tabs: ["All", "New", "Qualified", "Disqualified"], tc: 7,
+kpis: [["New today", "4", "2 unassigned"], ["Average first reply", "38 min", "Target 60 min"], ["Converted this month", "18", "of 41 enquiries"], ["Top source", "Website", "52% of enquiries"]],
+cols: ["Ref", "Company", "Lane", "Mode", "Source", "Received", "Owner", "Status"],
+rows: [["ENQ-5521", "Brightwell Foods", "Southampton → Glasgow", "Reefer FTL", "Website", "Today 09:12", "—", "b:New"], ["ENQ-5520", "Marlow Pharma", "Dublin → Leeds", "Air + courier", "Email", "Today 08:40", "Priya S.", "b:New"], ["ENQ-5518", "Kestrel Outdoor", "Shenzhen → Felixstowe", "FCL 40'", "Referral", "16 Nov", "Alex M.", "g:Qualified"], ["ENQ-5512", "Ashby Building Supplies", "Hull → Aberdeen", "FTL", "Phone", "11 Nov", "Jordan S.", "g:Qualified"], ["ENQ-5509", "Rapid Parts Direct", "Coventry → Lyon", "Same-day courier", "Website", "10 Nov", "Jordan S.", "n:Disqualified"], ["ENQ-5505", "Oakridge Cycles", "Taipei → Tilbury", "LCL", "Trade show", "9 Nov", "Alex M.", "g:Qualified"]] },
+{ id: "opportunities", g: "sales", t: "Opportunities", p: "+ New opportunity", link: ["Opportunity.dc.html", "Example opportunity"],
+kpis: [["Open value", "£242k / mo", "18 opportunities"], ["Win rate, 90 days", "34%", "Up from 29%"], ["Average deal", "£13.4k / mo", "Open opportunities"], ["Closing this month", "5", "Expected"]],
+kan: [["Qualified", [["Corvus Electronics", "Leipzig → Swindon · air", "£14,900 / mo"], ["Ashby Building Supplies", "Hull → Aberdeen · FTL", "£9,200 / mo", "a:Credit check pending"]]], ["Quoted", [["Northwind Retail", "Daventry → Rotterdam · groupage", "£12,018 / mo", "b:Quote v2 sent"], ["Halden Home", "Felixstowe → Midlands · FCL", "£32,500 / mo", "a:Expires in 2 days"]]], ["Negotiation", [["Greenline Grocers", "National multi-drop + warehousing", "£46,000 / mo", "g:Trial booked"], ["Penrose Textiles", "Karachi → Liverpool · FCL 20'", "£11,300 / mo"]]], ["Won", [["Vale Medical", "Cardiff → Dublin · pallets", "£8,900 / mo", "g:Onboarding"], ["Brooks & Finch", "Southampton → Leeds · FCL", "£15,200 / mo", "g:Live"]]]] },
+{ id: "quotations", g: "sales", t: "Quotations", p: "+ New quotation", tabs: ["All", "Draft", "Sent", "Accepted", "Expired"], tc: 6,
+cols: ["Quote", "Company", "Lane", "Value / month", "Margin", "Valid until", "Status"],
+rows: [["QT-2207 v2", "Northwind Retail", "Daventry → Rotterdam", "£12,018", "19.8%", "1 Dec", "b:Sent"], ["QT-2204", "Halden Home", "Felixstowe → Midlands DC", "£32,500", "16.2%", "19 Nov", "b:Sent"], ["QT-2201", "Thistle Drinks", "Edinburgh → Calais", "£7,750", "18.5%", "24 Nov", "b:Sent"], ["QT-2199", "Corvus Electronics", "Leipzig → Swindon", "£14,900", "r:13.1%, needs approval", "—", "a:Draft"], ["QT-2188", "Brooks & Finch", "Southampton → Leeds", "£15,200", "17.4%", "30 Oct", "g:Accepted"], ["QT-2179", "Rapid Parts Direct", "Coventry → Lyon", "£3,400", "21.0%", "2 Nov", "n:Expired"]] },
+{ id: "activities", g: "sales", t: "Activities", p: "+ Log activity", tabs: ["All", "Call", "Email", "Meeting", "Site visit"], tc: 0,
+cols: ["Type", "Subject", "Company", "Owner", "Date", "Outcome"],
+rows: [["Email", "Quote v2 sent", "Northwind Retail", "Priya S.", "Today 09:40", "b:Awaiting reply"], ["Site visit", "Walk-round of Daventry DC", "Greenline Grocers", "Priya S.", "17 Nov", "b:Planned"], ["Meeting", "Quarterly review", "Brooks & Finch", "Jordan S.", "19 Nov", "b:Planned"], ["Call", "Asked to remove tail-lift on BE drops", "Northwind Retail", "Priya S.", "14 Nov", "g:Done"], ["Call", "Follow-up, no answer", "Thistle Drinks", "Jordan S.", "12 Nov", "a:Try again"]] },
+{ id: "companies", g: "sales", t: "Companies", p: "+ New company", tabs: ["All", "Customer", "Prospect", "Partner"], tc: 1,
+cols: ["Company", "Type", "Industry", "Owner", "Credit", "Revenue this year"],
+rows: [["Brooks & Finch", "Customer", "Retail", "Priya S.", "g:Approved", "£182,400"], ["Indigo Mills", "Customer", "Textiles", "Alex M.", "r:On hold", "£96,300"], ["Vale Medical", "Customer", "Healthcare", "Jordan S.", "g:Approved", "£12,800"], ["Greenline Grocers", "Prospect", "Grocery", "Priya S.", "g:Approved", "—"], ["Northwind Retail", "Prospect", "Homewares", "Priya S.", "g:Approved", "—"], ["Rhine Cargo GmbH", "Partner", "Freight agent", "Alex M.", "—", "—"]] },
+{ id: "contacts", g: "sales", t: "Contacts", p: "+ New contact",
+cols: ["Name", "Role", "Company", "Email", "Phone", "Last contact"],
+rows: [["Hannah Cole", "Head of Logistics", "Northwind Retail", "hannah.cole@example.com", "+44 20 7946 0101", "Today"], ["Aisha Rahman", "Procurement Lead", "Greenline Grocers", "aisha.rahman@example.com", "+44 20 7946 0103", "17 Nov"], ["Tom Price", "Finance Director", "Indigo Mills", "tom.price@example.com", "+44 20 7946 0104", "15 Nov"], ["Marcus Bell", "Supply Chain Manager", "Halden Home", "marcus.bell@example.com", "+44 20 7946 0102", "12 Nov"], ["Lena Vogel", "Station Manager", "Rhine Cargo GmbH", "lena.vogel@example.com", "+49 30 0000 0105", "9 Nov"]] },
+{ id: "pipeline", g: "ops", t: "Pipeline", p: "+ New booking", link: ["Shipments.dc.html", "Tracking view"],
+kan: [["New from sales", [["LGX-24830 · Vale Medical", "Cardiff → Dublin · pallets", "Collect 18 Nov", "b:Handed over"]]], ["Booked", [["LGX-24826 · Brooks & Finch", "Southampton → Leeds · FCL", "Collect 18 Nov"], ["LGX-24828 · Lumen Audio", "Leipzig → Swindon · air", "Flight 19 Nov"]]], ["In transit", [["LGX-24817 · Brooks & Finch", "Southampton → Leeds", "ETA today 14:00", "b:Out for delivery"], ["LGX-24776 · Indigo Mills", "Karachi → Liverpool", "At port", "a:Customs hold"]]], ["Delivered", [["LGX-24772 · Fernhill Distillery", "Edinburgh → Calais", "Delivered 15 Nov", "a:POD missing"]]], ["Ready to invoice", [["LGX-24790 · Vale Medical", "Cardiff → Dublin", "£1,240", "g:POD received"], ["LGX-24765 · Lumen Audio", "Leipzig → Swindon", "£3,980", "g:POD received"]]]] },
+{ id: "jobs", g: "ops", t: "Jobs / Shipments", p: "+ New booking", link: ["Shipments.dc.html", "Tracking view"], tabs: ["All", "In transit", "At customs", "Delivered", "Exception"], tc: 5,
+cols: ["Job", "Customer", "Lane", "Mode", "ETA", "Status", "POD"],
+rows: [["LGX-24817", "Brooks & Finch", "Southampton → Leeds", "FCL haulage", "17 Nov", "b:In transit", "—"], ["LGX-24811", "Harbour Toys", "Shenzhen → Felixstowe", "FCL 40'", "19 Nov", "b:In transit", "—"], ["LGX-24776", "Indigo Mills", "Karachi → Liverpool", "FCL 20'", "15 Nov", "a:At customs", "—"], ["LGX-24772", "Fernhill Distillery", "Edinburgh → Calais", "FTL", "15 Nov", "g:Delivered", "a:Missing"], ["LGX-24769", "Marsh & Co Builders", "Hull → Aberdeen", "FTL", "13 Nov", "r:Exception", "Signed with note"], ["LGX-24790", "Vale Medical", "Cardiff → Dublin", "Pallet network", "16 Nov", "g:Delivered", "g:Received"]] },
+{ id: "projects", g: "ops", t: "Projects", p: "+ New project",
+cols: ["Project", "Customer", "Type", "Progress", "Value", "Status"],
+rows: [["PRJ-112", "Greenline Grocers", "Trial: multi-drop", "1 of 4 runs", "£11,500", "b:In progress"], ["PRJ-108", "Brooks & Finch", "Peak season contract", "14 of 40 containers", "£212,800", "b:In progress"], ["PRJ-104", "Halden Home", "Warehouse move", "0 of 12 loads", "£38,000", "a:Planning"], ["PRJ-097", "Vale Medical", "Ireland pallet launch", "8 of 8 shipments", "£9,600", "g:Complete"]] },
+{ id: "vendors", g: "ops", t: "Vendors", p: "+ New vendor", tabs: ["All", "Haulier", "Shipping line", "Airline", "Customs broker"], tc: 1,
+cols: ["Vendor", "Type", "Main lanes", "On-time", "Insurance", "Status"],
+rows: [["Northway Haulage", "Haulier", "UK domestic", "96%", "g:Valid", "g:Approved"], ["Coastline Container Lines", "Shipping line", "Asia → UK", "88%", "g:Valid", "g:Approved"], ["SkyBridge Air Cargo", "Airline", "EU → UK", "93%", "g:Valid", "g:Approved"], ["ClearPoint Customs", "Customs broker", "UK ports", "99%", "a:Expires in 21 days", "a:Review"], ["Moorland Trucking", "Haulier", "North England", "81%", "r:Expired", "r:Blocked"]] },
+{ id: "partners", g: "ops", t: "Partners", p: "+ New partner",
+cols: ["Partner", "Country", "Role", "Since", "Agreement", "Status"],
+rows: [["Rhine Cargo GmbH", "Germany", "Import and export agent", "2021", "g:Signed", "g:Active"], ["Benelux Freight BV", "Netherlands", "Groupage partner", "2023", "g:Signed", "g:Active"], ["Pearl River Logistics", "China", "Origin agent", "2022", "g:Signed", "g:Active"], ["Karachi Sea Link", "Pakistan", "Origin agent", "2024", "a:Renewal due", "g:Active"]] },
+{ id: "invoices", g: "finance", t: "Invoices", p: "Create invoices (12)", link: ["Billing.dc.html", "Billing overview"], tabs: ["All", "Due", "Overdue", "Paid", "Disputed"], tc: 5,
+kpis: [["Ready to invoice", "£18,240", "12 jobs with POD"], ["Outstanding", "£286,400", "312 open invoices"], ["Overdue", "£88,100", "41 invoices"], ["Days to get paid", "38", "Average terms 30 days"]],
+cols: ["Invoice", "Customer", "Job", "Due", "Amount", "Status"],
+rows: [["INV-10482", "Brooks & Finch", "LGX-24702", "19 Nov", "£4,860", "b:Due"], ["INV-10477", "Greenline Grocers", "LGX-24688", "16 Nov", "£12,300", "a:Overdue"], ["INV-10451", "Marsh & Co Builders", "LGX-24610", "30 Oct", "£2,140", "r:Overdue"], ["INV-10432", "Lumen Audio", "LGX-24571", "22 Oct", "£6,450", "a:Disputed"], ["INV-10446", "Vale Medical", "LGX-24598", "29 Oct", "£1,780", "g:Paid"], ["INV-10419", "Indigo Mills", "LGX-24533", "10 Oct", "£9,920", "r:Overdue"]] },
+{ id: "credit", g: "finance", t: "Credit status", p: "Run credit check",
+cols: ["Customer", "Credit limit", "Used", "Overdue", "Terms", "Status"],
+rows: [["Indigo Mills", "£30,000", "£18,400", "£9,920", "30 days", "r:On hold"], ["Marsh & Co Builders", "£25,000", "£23,000", "£2,140", "30 days", "a:Near limit"], ["Greenline Grocers", "£80,000", "£12,300", "£12,300", "30 days", "a:Watch"], ["Brooks & Finch", "£60,000", "£31,200", "£0", "30 days", "g:Good"], ["Northwind Retail", "£40,000", "£0", "£0", "30 days", "g:Approved"], ["Ashby Building Supplies", "—", "—", "—", "—", "n:Check pending"]] },
+{ id: "payments", g: "finance", t: "Payments received", n: true, p: "Import bank statement",
+cols: ["Receipt", "Customer", "Method", "Received", "Amount", "Matched to"],
+rows: [["RC-3318", "Vale Medical", "Bank transfer", "12 Nov", "£1,780", "g:INV-10446"], ["RC-3317", "Brooks & Finch", "Bank transfer", "11 Nov", "£9,350", "g:INV-10440, INV-10441"], ["RC-3316", "Harbour Toys", "Card", "10 Nov", "£2,600", "g:INV-10437"], ["RC-3315", "Lumen Audio", "Bank transfer", "9 Nov", "£4,000", "a:Short paid by £450"], ["RC-3314", "Unknown sender", "Bank transfer", "8 Nov", "£1,120", "r:Not matched"]] },
+{ id: "bills", g: "finance", t: "Vendor bills", n: true, p: "+ Add bill",
+cols: ["Bill", "Vendor", "Job", "Due", "Amount", "Check"],
+rows: [["VB-7741", "Northway Haulage", "LGX-24817", "15 Dec", "£640", "g:Matches job cost"], ["VB-7738", "Coastline Container Lines", "LGX-24811", "10 Dec", "£2,950", "g:Matches job cost"], ["VB-7735", "ClearPoint Customs", "LGX-24776", "1 Dec", "£310", "a:£60 over estimate"], ["VB-7729", "Moorland Trucking", "LGX-24769", "28 Nov", "£780", "r:On hold: damage claim"]] },
+{ id: "profit", g: "finance", t: "Job profitability", n: true, p: "Export",
+kpis: [["Revenue, November so far", "£214,600", "All closed jobs"], ["Cost", "£176,900", "Vendor bills and charges"], ["Profit", "£37,700", "Before overheads"], ["Margin", "17.6%", "Target 18%"]],
+cols: ["Job", "Customer", "Revenue", "Cost", "Profit", "Margin"],
+rows: [["LGX-24817", "Brooks & Finch", "£770", "£640", "£130", "a:16.9%"], ["LGX-24811", "Harbour Toys", "£3,600", "£2,950", "£650", "g:18.1%"], ["LGX-24790", "Vale Medical", "£1,240", "£980", "£260", "g:21.0%"], ["LGX-24776", "Indigo Mills", "£2,400", "£2,210", "£190", "r:7.9%"], ["LGX-24765", "Lumen Audio", "£3,980", "£3,240", "£740", "g:18.6%"]] },
+{ id: "employees", g: "people", t: "Employees", p: "+ Add employee", tabs: ["All", "Sales", "Operations", "Finance"], tc: 2,
+cols: ["Name", "Role", "Department", "Location", "Started", "Status"],
+rows: [["Priya S.", "Senior Account Manager", "Sales", "Daventry", "Mar 2021", "g:Active"], ["Alex M.", "Account Manager", "Sales", "London", "Jun 2023", "g:Active"], ["Jordan S.", "Sales Executive", "Sales", "Daventry", "Nov 2026", "b:Onboarding"], ["Sam K.", "Operations Coordinator", "Operations", "Daventry", "Jan 2022", "g:Active"], ["J. Mensah", "Customs Specialist", "Operations", "Felixstowe", "Aug 2020", "g:Active"], ["Ruth O.", "Credit Controller", "Finance", "Daventry", "Apr 2019", "g:Active"]] },
+{ id: "attendance", g: "people", t: "Attendance", p: "Export for payroll", tabs: ["All", "On time", "Late", "On leave", "Not clocked in"], tc: 5,
+kpis: [["Present", "44 of 48", "Including 2 late"], ["On leave", "3", "Today"], ["Not clocked in", "1", "Today"], ["Open punch requests", "1", "Needs approval"]],
+cols: ["Employee", "Date", "Clock in", "Clock out", "Hours", "Status"],
+rows: [["Priya S.", "17 Nov", "08:47", "—", "—", "g:On time"], ["Alex M.", "17 Nov", "08:58", "—", "—", "g:On time"], ["Sam K.", "17 Nov", "09:21", "—", "—", "a:Late"], ["J. Mensah", "17 Nov", "—", "—", "—", "n:On leave"], ["Ruth O.", "17 Nov", "—", "—", "—", "r:Not clocked in"]] },
+{ id: "approvals", g: "people", t: "Leave approvals", p: "Approve selected", tabs: ["All", "Pending", "Approved", "Rejected"], tc: 5,
+cols: ["Employee", "Type", "Dates", "Days", "Balance after", "Status"],
+rows: [["J. Mensah", "Annual leave", "21 to 22 Dec", "2", "11 days", "a:Pending"], ["Alex M.", "Annual leave", "24 to 31 Dec", "4", "6 days", "a:Pending"], ["Ruth O.", "Annual leave", "14 Dec", "1", "9 days", "g:Approved"], ["Sam K.", "Sick leave", "10 Nov", "1", "—", "g:Approved"], ["Priya S.", "Annual leave", "23 Dec", "1", "—", "r:Rejected"]] },
+{ id: "holidays", g: "people", t: "Holidays", p: "+ Add company holiday", s: "Import UK bank holidays",
+cols: ["Holiday", "Date", "Day", "Applies to"],
+rows: [["Christmas Day", "25 Dec 2026", "Friday", "All UK offices"], ["Boxing Day (substitute day)", "28 Dec 2026", "Monday", "All UK offices"], ["New Year's Day", "1 Jan 2027", "Friday", "All UK offices"], ["Good Friday", "26 Mar 2027", "Friday", "All UK offices"], ["Easter Monday", "29 Mar 2027", "Monday", "England and Wales"], ["Early May bank holiday", "3 May 2027", "Monday", "All UK offices"]] },
+{ id: "appreciation", g: "people", t: "Appreciation", p: "Give appreciation",
+panels: [["Recent", [["Priya S. thanked Sam K.", "Sorted the Brooks & Finch customs hold in under an hour", "b:Teamwork"], ["Ruth O. thanked Alex M.", "Agreed a payment plan with Indigo Mills", "b:Customer focus"], ["Sam K. thanked J. Mensah", "Covered the Felixstowe desk at short notice", "b:Above and beyond"]]], ["This month", [["Most thanked", "Sam K. · 6 times"], ["Thank-yous given", "23"], ["Teams taking part", "4 of 4"]]]] },
+{ id: "certs", g: "compliance", t: "Certifications", p: "+ Add certification",
+cols: ["Certification", "Issued by", "Number", "Expires", "Owner", "Status"],
+rows: [["Dangerous goods safety adviser", "[Awarding body]", "[Number]", "2 Dec 2026", "J. Mensah", "r:Expires in 15 days"], ["ISO 14001 environmental", "[Certification body]", "[Number]", "9 Jan 2027", "Quality lead", "a:Renew soon"], ["ISO 9001 quality", "[Certification body]", "[Number]", "14 Jun 2027", "Quality lead", "g:Valid"], ["AEO customs status", "HMRC", "[Number]", "Annual review", "Customs lead", "g:Valid"]] },
+{ id: "insurance", g: "compliance", t: "Insurance", p: "+ Add policy",
+cols: ["Policy", "Insurer", "Covers", "Limit", "Renews", "Status"],
+rows: [["Goods in transit", "[Insurer]", "Customer goods while we move them", "[Limit]", "15 Dec 2026", "a:Renews in 28 days"], ["Freight forwarder's liability", "[Insurer]", "Errors, omissions and cargo liability", "[Limit]", "1 Apr 2027", "g:Valid"], ["Public liability", "[Insurer]", "Third-party injury and damage", "[Limit]", "1 Apr 2027", "g:Valid"], ["Employer's liability", "[Insurer]", "Staff injury", "[Limit]", "1 Apr 2027", "g:Valid"], ["Fleet motor", "[Insurer]", "Our own vehicles", "[Limit]", "30 Jun 2027", "g:Valid"]] },
+{ id: "memberships", g: "compliance", t: "Memberships", p: "+ Add membership",
+cols: ["Organisation", "Membership no.", "Type", "Renews", "Status"],
+rows: [["BIFA", "[Number]", "Freight trade association", "1 Jan 2027", "a:Invoice received"], ["RHA", "[Number]", "Road haulage association", "1 Mar 2027", "g:Active"], ["Logistics UK", "[Number]", "Trade association", "1 Apr 2027", "g:Active"], ["[Agent network]", "[Number]", "Freight agent network", "1 Sep 2027", "g:Active"]] },
+{ id: "documents", g: "compliance", t: "Documents", p: "Upload", tabs: ["All", "Contract", "POD", "Certificate", "HR"], tc: 1,
+cols: ["Document", "Type", "Linked to", "Uploaded by", "Date", "Status"],
+rows: [["POD LGX-24790", "POD", "LGX-24790", "Driver app", "16 Nov", "g:Current"], ["Employment contract", "HR", "Jordan S.", "HR", "2 Nov", "g:Current"], ["Rate agreement, signed", "Contract", "Brooks & Finch", "Priya S.", "28 Oct", "g:Current"], ["Goods in transit policy 2025–26", "Certificate", "Insurance", "Office manager", "15 Dec 2025", "a:Expiring"], ["ISO 9001 certificate", "Certificate", "Certifications", "Quality lead", "14 Jun 2024", "g:Current"]] },
+{ id: "reports", g: "insights", t: "Reports", p: "+ New report", tabs: ["All", "Sales", "Operations", "Finance", "HR"], tc: 1,
+cols: ["Report", "Department", "How often", "Last run", "Owner"],
+rows: [["Win rate and loss reasons", "Sales", "Weekly", "Mon 16 Nov", "Sales manager"], ["Quote turnaround", "Sales", "Weekly", "Mon 16 Nov", "Sales manager"], ["On-time delivery by lane", "Operations", "Weekly", "Mon 16 Nov", "Ops manager"], ["Exceptions and claims", "Operations", "Monthly", "2 Nov", "Ops manager"], ["Receivables ageing", "Finance", "Weekly", "Mon 16 Nov", "Finance manager"], ["Job profitability", "Finance", "Monthly", "2 Nov", "Finance manager"], ["Attendance for payroll", "HR", "Monthly", "30 Oct", "HR"]] },
+{ id: "knowledge", g: "resources", t: "Knowledge base", p: "+ New article", link: ["Workflows.dc.html", "Department workflows"],
+panels: [["Department processes", [["Sales: enquiry to won", "7 steps · updated 17 Nov"], ["Operations: booking to delivery", "7 steps · updated 17 Nov"], ["Finance: invoice to cash", "8 steps · updated 17 Nov"], ["HR: joining to leaving", "8 steps · updated 17 Nov"], ["Compliance: register to renew", "5 steps · updated 17 Nov"]]], ["How-to guides", [["Raising a quote with the margin check", "Sales"], ["Uploading a POD from the driver app", "Operations"], ["Handling a customs hold", "Operations"], ["Fixing a missed clock-in", "Everyone"]]]] },
+{ id: "events", g: "resources", t: "Event manager", p: "+ New event",
+cols: ["Event", "Date", "Location", "Type", "Attendees", "Status"],
+rows: [["Customer peak-season briefing", "26 Nov", "Online", "Customer webinar", "38 registered", "b:Upcoming"], ["Christmas party", "11 Dec", "Daventry office", "Internal", "41 of 48", "b:Upcoming"], ["Sales kick-off", "12 Jan 2027", "London office", "Internal", "12", "a:Planning"], ["Logistics trade show", "[Date]", "[Venue]", "Trade show", "4 staff", "a:Planning"]] },
+{ id: "users", g: "admin", t: "Users", p: "+ Invite user", tabs: ["All", "Admin", "Manager", "Staff"], tc: 2,
+cols: ["Name", "Email", "Role", "Last login", "Two-step login", "Status"],
+rows: [["Office manager", "admin@example.com", "Admin", "Today 08:30", "g:On", "g:Active"], ["Priya S.", "priya.s@example.com", "Manager", "Today 08:45", "g:On", "g:Active"], ["Ruth O.", "ruth.o@example.com", "Manager", "16 Nov", "g:On", "g:Active"], ["Alex M.", "alex.m@example.com", "Staff", "Today 08:56", "g:On", "g:Active"], ["Jordan S.", "jordan.s@example.com", "Staff", "Today 09:02", "a:Off", "g:Active"], ["Leo T.", "leo.t@example.com", "Staff", "2 Sep", "a:Off", "r:Deactivated"]] },
+{ id: "settings", g: "admin", t: "Settings", p: "Save changes",
+panels: [["Company", [["Company name", "[Your company]"], ["Currency", "GBP (£)"], ["Time zone", "Europe/London"]]], ["Numbering", [["Enquiries", "ENQ-"], ["Quotations", "QT-"], ["Jobs", "LGX-"], ["Invoices", "INV-"]]], ["Rules", [["Minimum quote margin", "15%, lower needs approval"], ["Credit hold", "At 30 days overdue"], ["Payment reminders", "3 days before due, then 7, 15 and 30 days after"], ["Expiry alerts", "60, 30 and 7 days before"]]], ["Integrations", [["Accounting software", "Sync invoices and payments", "n:Not connected"], ["Email", "Log emails to activities", "g:Connected"], ["Driver app", "PODs and tracking", "g:Connected"]]]] }
+];
+
+// Franchise: HQ module (v: "hq") and partner portal (v: "partner")
+const FRANCHISE_MODULES = [
+{ v: "hq", id: "overview", g: "net", t: "Network overview", p: "+ Add partner", s: "Export",
+kpis: [["Active partners", "4", "1 more launching Jan 2027"], ["Network revenue, October", "£360,700", "Across 4 territories"], ["Royalties and fees, October", "£27,986", "3 paid, 1 overdue"], ["Lead acceptance in 2 h", "89%", "Target 90%"]],
+tableTitle: "Partners", cols: ["Partner", "Territory", "Revenue, Oct", "Leads, 30 days", "Accepted in 2 h", "On-time", "Royalties"],
+rows: [["North West", "Manchester & North West", "£148,200", "34", "g:94%", "95%", "g:Paid"], ["Central Scotland", "Glasgow & Central Scotland", "£96,400", "21", "a:86%", "92%", "r:Overdue 5 days"], ["South West", "Bristol & South West", "£71,800", "18", "g:94%", "96%", "g:Paid"], ["West Midlands", "Birmingham & West Midlands", "£44,300", "15", "r:73%", "89%", "g:Paid"]],
+panels: [["Needs attention", [["Central Scotland: October royalties overdue", "£7,642 due 20 Nov", "r:Finance"], ["Central Scotland: goods in transit insurance expires 2 Dec", "No renewal uploaded yet", "a:Compliance"], ["West Midlands: lead acceptance 73%", "4 leads returned to HQ this month", "a:Leads"], ["West Midlands: liability certificate missing", "Requested 12 Nov", "a:Compliance"]]], ["Coming up", [["Quarterly partner meeting", "Wed 9 Dec · online"], ["November royalty statements issued", "Sat 5 Dec · automatic"], ["Yorkshire partner launch", "Mon 4 Jan 2027"]]]] },
+{ v: "hq", id: "partners", g: "net", t: "Franchise partners", p: "+ Add partner", tabs: ["All", "Active", "Launching"], tc: 6,
+cols: ["Partner", "Company", "Owner", "Territory", "Agreement since", "Renews", "Status"],
+rows: [["North West", "Northwest Freight Ltd", "Daniel R.", "Manchester & North West", "Mar 2022", "Mar 2032", "g:Active"], ["Central Scotland", "Clydeside Logistics Ltd", "Morag C.", "Glasgow & Central Scotland", "Jun 2023", "Jun 2033", "g:Active"], ["South West", "Severn Freight Partners Ltd", "Owen P.", "Bristol & South West", "Feb 2024", "Feb 2034", "g:Active"], ["West Midlands", "Midshires Cargo Ltd", "Harpreet B.", "Birmingham & West Midlands", "Mar 2025", "Mar 2035", "g:Active"], ["Yorkshire", "Pennine Gate Logistics Ltd", "Chloe W.", "Leeds & Yorkshire", "Nov 2026", "Nov 2036", "b:Launching"]] },
+{ v: "hq", id: "profile", g: "net", t: "Partner profile: North West", p: "Message partner", s: "Edit agreement",
+intro: "Northwest Freight Ltd · owner Daniel R. · partner since March 2022",
+kpis: [["Revenue, October", "£148,200", "Highest in the network"], ["Leads accepted in 2 h", "94%", "Average 26 minutes"], ["On-time delivery", "95%", "Last 90 days"], ["Brand audit", "92%", "September 2026"]],
+panels: [["Agreement", [["Term", "10 years, renews March 2032"], ["Royalty", "[6]% of gross revenue"], ["Brand fund", "[2]% of gross revenue"], ["Platform fee", "[£250] per month"], ["Referral commission", "[5]% of jobs passed to other partners"]]], ["Territory", [["Postcode areas", "M, BL, WN, WA, CH, PR"], ["Exclusive", "Yes, within these postcodes"], ["Leads in the last 30 days", "34 routed, 32 accepted"]]], ["Account", [["Royalties", "Paid up to October", "g:Up to date"], ["Compliance", "All documents valid", "g:Good"], ["Next review", "Quarterly review, 9 Dec"]]]] },
+{ v: "hq", id: "territories", g: "net", t: "Territories", p: "+ Add territory", s: "View map",
+cols: ["Territory", "Postcode areas", "Partner", "Exclusive", "Leads, 30 days", "Status"],
+rows: [["Manchester & North West", "M, BL, WN, WA, CH, PR", "North West", "Yes", "34", "g:Active"], ["Glasgow & Central Scotland", "G, EH, PA, ML, FK", "Central Scotland", "Yes", "21", "g:Active"], ["Bristol & South West", "BS, BA, EX, TA", "South West", "Yes", "18", "g:Active"], ["Birmingham & West Midlands", "B, CV, WS, WV", "West Midlands", "Yes", "15", "g:Active"], ["Leeds & Yorkshire", "LS, BD, HX, S, HD", "Yorkshire (from Jan 2027)", "Yes", "12, handled by HQ", "b:Launching"], ["North East", "NE, SR, DH, TS", "—", "—", "9, handled by HQ", "n:Available"]] },
+{ v: "hq", id: "routing", g: "net", t: "Lead routing", p: "Edit rules", intro: "Enquiries are sent to the partner who owns the customer's postcode. Partners have 2 working hours to accept.", tabs: ["All", "Accepted", "Waiting", "Returned to HQ"], tc: 6,
+cols: ["Enquiry", "Company", "Postcode", "Lane", "Sent to", "Rule", "Status"],
+rows: [["ENQ-5610", "Salford Print Works", "M50", "Salford → Dublin", "North West", "Postcode M", "a:Waiting"], ["ENQ-5602", "Pennine Paper Co.", "M17", "Trafford Park → Rotterdam", "North West", "Postcode M", "g:Accepted"], ["ENQ-5601", "Kelvin Bottling", "G33", "Glasgow → Dublin", "Central Scotland", "Postcode G", "a:Waiting"], ["ENQ-5598", "Harbourside Cycles", "BS3", "Bristol → Lyon", "South West", "Postcode BS", "g:Accepted"], ["ENQ-5597", "Brindley Tools", "B6", "Birmingham → Hamburg", "West Midlands", "Postcode B", "r:Returned to HQ"], ["ENQ-5595", "Northgate Chemicals", "TS2", "Teesside → Antwerp", "HQ", "No partner in TS", "n:Kept by HQ"]],
+panels: [["Routing rules", [["1. Match the customer's postcode", "Collection postcode decides the territory"], ["2. Partner accepts within 2 working hours", "Reminder at 1 hour"], ["3. Not accepted or declined", "Goes back to HQ, with the reason logged"], ["4. Hazardous or international tender", "HQ keeps it, partner can be added later"]]], ["This month", [["Routed to partners", "88 enquiries"], ["Accepted in time", "78, or 89%"], ["Returned to HQ", "10, of which 4 from West Midlands"]]]] },
+{ v: "hq", id: "onboarding", g: "net", t: "Partner onboarding", p: "+ New applicant",
+kan: [["Application", [["[Applicant] · East Anglia", "Intro call booked", "2 Dec"], ["[Applicant] · Kent", "Application form received", "18 Nov"]]], ["Due diligence", [["[Applicant] · Thames Valley", "Credit, references, site visit", "Started 9 Nov", "a:Waiting for accounts"]]], ["Agreement", [["Solent Freight Ltd · South Coast", "Contract with their solicitor", "Sent 13 Nov"]]], ["Training and setup", [["Pennine Gate Logistics · Yorkshire", "CRM logins, brand kit, rate cards", "Week 2 of 4", "b:On track"]]], ["Launched", [["Midshires Cargo · West Midlands", "First 90 days complete", "Launched Mar 2025", "g:Live"]]]] },
+{ v: "hq", id: "royalties", g: "money", t: "Royalties and fees", p: "Issue November statements", s: "Export to accounts", intro: "Statements are worked out from each partner's closed jobs. Rates shown are placeholders.",
+kpis: [["Due for October", "£27,986", "4 statements"], ["Collected", "£20,344", "3 of 4 paid"], ["Overdue", "£7,642", "Central Scotland, 5 days"], ["Referral credits", "£1,870", "Paid back to partners"]],
+tableTitle: "October 2026 statements", cols: ["Partner", "Gross revenue", "Royalty [6%]", "Brand fund [2%]", "Platform fee", "Referral credit", "Total due", "Status"],
+rows: [["North West", "£148,200", "£8,892", "£2,964", "£250", "−£1,140", "£10,966", "g:Paid 18 Nov"], ["Central Scotland", "£96,400", "£5,784", "£1,928", "£250", "−£320", "£7,642", "r:Overdue 5 days"], ["South West", "£71,800", "£4,308", "£1,436", "£250", "£0", "£5,994", "g:Paid 19 Nov"], ["West Midlands", "£44,300", "£2,658", "£886", "£250", "−£410", "£3,384", "g:Paid 20 Nov"]] },
+{ v: "hq", id: "compliance", g: "money", t: "Partner compliance", p: "Request documents",
+cols: ["Partner", "Goods in transit insurance", "Liability insurance", "Brand audit", "Last audit", "Status"],
+rows: [["North West", "g:Valid to Apr 2027", "g:Valid", "92%", "Sep 2026", "g:Good"], ["Central Scotland", "a:Expires 2 Dec", "g:Valid", "84%", "Jul 2026", "a:Action needed"], ["South West", "g:Valid to Jan 2027", "g:Valid", "95%", "Oct 2026", "g:Good"], ["West Midlands", "g:Valid to Mar 2027", "r:Certificate missing", "71%", "Aug 2026", "a:Action needed"]] },
+{ v: "hq", id: "comms", g: "money", t: "Partner updates and training", p: "+ New update",
+panels: [["Sent to partners", [["Christmas collection cut-off: Fri 18 Dec", "20 Nov · read by 4 of 4", "g:All read"], ["December fuel surcharge set at 14%", "10 Nov · read by 3 of 4", "a:1 unread"], ["Brand guidelines, version 3", "2 Nov · read by 4 of 4", "g:All read"]]], ["Training library", [["Using the partner portal", "Video · 12 min · required"], ["Quoting with network rates", "Guide · required"], ["Customs basics for UK–EU loads", "Course · 45 min"], ["Handling claims and damage", "Guide"]]]] },
+{ v: "partner", id: "home", g: "work", t: "Good morning, Daniel", p: "+ New enquiry", intro: "Northwest Freight Ltd · Manchester & North West territory",
+kpis: "dyn",
+panels: [["From HQ", [["Christmas collection cut-off: Fri 18 Dec", "20 Nov", "b:New"], ["December fuel surcharge set at 14%", "10 Nov"], ["Quarterly partner meeting", "Wed 9 Dec · online"]]], ["My standing", [["Lead acceptance in 2 h", "94%, target 90%", "g:On target"], ["Brand audit", "92% · next audit March 2027", "g:Passed"], ["Compliance documents", "1 action needed", "a:Training"]]]] },
+{ v: "partner", id: "leads", g: "work", t: "Leads from HQ", p: "Lead settings", intro: "Accept within 2 working hours or the lead goes back to HQ.", leadsBlock: true },
+{ v: "partner", id: "jobs", g: "work", t: "My jobs", p: "+ New booking", tabs: ["All", "Booked", "In transit", "Delivered"], tc: 5,
+cols: ["Job", "Customer", "Lane", "Mode", "Date", "Status", "POD"],
+rows: [["NW-1188", "Pennine Paper Co.", "Trafford Park → Rotterdam", "Groupage", "27 Nov", "b:Booked", "—"], ["NW-1186", "Mersey Homeware", "Liverpool → Belfast", "FTL", "26 Nov", "b:In transit", "—"], ["NW-1183", "Cheshire Dairy Supplies", "Crewe → Glasgow", "Reefer", "24 Nov", "g:Delivered", "g:Received"], ["NW-1179", "Lancashire Mills", "Preston → Aberdeen", "FTL", "23 Nov", "g:Delivered", "a:Missing"]] },
+{ v: "partner", id: "customers", g: "work", t: "My customers", p: "+ New customer", tabs: ["All", "From HQ", "Own"], tc: 1,
+cols: ["Customer", "Source", "Since", "Revenue this year", "Credit", "Status"],
+rows: [["Mersey Homeware", "Own", "2022", "£212,400", "g:Approved", "g:Active"], ["Cheshire Dairy Supplies", "From HQ", "2023", "£164,900", "g:Approved", "g:Active"], ["Lancashire Mills", "Own", "2024", "£98,300", "a:Near limit", "g:Active"], ["Pennine Paper Co.", "From HQ", "Nov 2026", "£0", "g:Approved", "b:New"]] },
+{ v: "partner", id: "referrals", g: "work", t: "Referrals", p: "+ Refer a job", intro: "Jobs outside your territory go to the partner or HQ who covers it. You earn [5]% commission.",
+cols: ["Ref", "Customer", "Passed to", "Lane", "Job value", "Your commission", "Status"],
+rows: [["RF-224", "Mersey Homeware", "South West", "Liverpool → Exeter", "£2,800", "£140", "a:Pending"], ["RF-221", "Lancashire Mills", "Central Scotland", "Preston → Aberdeen", "£7,000", "£350", "g:Credited in Oct"], ["RF-214", "Cheshire Dairy Supplies", "HQ (international)", "Crewe → Lyon", "£15,800", "£790", "g:Credited in Oct"]] },
+{ v: "partner", id: "statements", g: "money", t: "Royalty statements", p: "Download October PDF", intro: "Worked out from your closed jobs. Rates are placeholders until your agreement terms are added.",
+kpis: [["October total", "£10,966", "Paid 18 Nov"], ["November so far", "£104,600", "Gross revenue"], ["November estimate", "£8,600", "Issued 5 Dec, due 20 Dec"], ["Referral credits, 2026", "£2,000", "From 6 referrals"]],
+panels: [["October 2026 breakdown", [["Gross revenue", "£148,200"], ["Royalty [6%]", "£8,892"], ["Brand fund [2%]", "£2,964"], ["Platform fee", "£250"], ["Referral commission earned", "−£1,140"], ["Total paid", "£10,966", "g:Paid 18 Nov"]]]],
+tableTitle: "Statement history", cols: ["Month", "Gross revenue", "Total due", "Due date", "Status"],
+rows: [["October 2026", "£148,200", "£10,966", "20 Nov", "g:Paid 18 Nov"], ["September 2026", "£139,700", "£10,566", "20 Oct", "g:Paid 16 Oct"], ["August 2026", "£128,400", "£10,522", "20 Sep", "g:Paid 19 Sep"]] },
+{ v: "partner", id: "pcompliance", g: "network", t: "My compliance", p: "Upload document",
+cols: ["Item", "Due or expires", "Owner", "Status"],
+rows: [["Data protection training", "30 Nov 2026", "3 of 4 staff done", "a:Action needed"], ["Goods in transit insurance", "Apr 2027", "Daniel R.", "g:Valid"], ["Liability insurance", "Apr 2027", "Daniel R.", "g:Valid"], ["Brand audit", "Mar 2027", "HQ", "g:Passed, 92%"], ["Vehicle livery check", "Jan 2027", "HQ", "n:Booked"]] },
+{ v: "partner", id: "training", g: "network", t: "Training and resources", p: "Brand kit",
+panels: [["Required training", [["Using the partner portal", "Video · 12 min", "g:Done"], ["Quoting with network rates", "Guide", "g:Done"], ["Data protection refresher", "Course · 30 min", "a:1 person left"]]], ["Resources", [["Network rate cards", "Updated 1 Nov"], ["Brand guidelines, version 3", "PDF"], ["Customer contract template", "Word"], ["Claims and damage process", "Guide"]]]] },
+{ v: "partner", id: "support", g: "network", t: "Help from HQ", p: "+ New request",
+cols: ["Request", "Subject", "Raised", "Assigned to", "Status"],
+rows: [["SR-418", "Customs hold on NW-1172 Dublin load", "24 Nov", "HQ customs desk", "b:In progress"], ["SR-411", "Add a new user for our warehouse lead", "19 Nov", "HQ admin", "g:Done"], ["SR-406", "Question on October referral credit", "16 Nov", "HQ finance", "g:Answered"]] }
+];
+
+const PARTNER_LEADS = [
+{ id: "l1", ref: "ENQ-5610", company: "Salford Print Works", lane: "Salford M50 → Dublin", detail: "FTL, weekly · paper reels, non-hazardous", value: "Est. £6,200 / month", sla: "1 h 35 m left", slaTone: "amber" },
+{ id: "l2", ref: "ENQ-5608", company: "Wirral Foods", lane: "Birkenhead CH41 → Glasgow", detail: "Reefer, 3 loads a week · chilled food", value: "Est. £9,800 / month", sla: "48 m left", slaTone: "red" },
+{ id: "l3", ref: "ENQ-5606", company: "Bolton Fixings", lane: "Bolton BL1 → Rotterdam", detail: "Groupage, 6 pallets a week", value: "Est. £2,900 / month", sla: "1 h 50 m left", slaTone: "amber" }
+];
+
+function workflowDepts() {
+const s = (title, detail, where, done) => ({ title, detail, where, done });
+return [
+{ id: 'sales', label: 'Sales', group: 'sales', title: 'Sales: enquiry to won', next: 'ops', nextLabel: 'Operations',
+handoff: 'When an opportunity is marked Won, a job is created in the operations Pipeline.',
+steps: [
+s('Log the enquiry', 'Source, lane, mode, volume and commodity.', ['Enquiries'], 'Owner assigned, customer acknowledged within 1 hour'),
+s('Qualify it', 'Check fit and decision-maker, create the company and contact, request a credit check.', ['Companies', 'Contacts', 'Credit status'], 'Converted to an opportunity'),
+s('Gather requirements', 'Calls, meetings and site visits.', ['Activities', 'Tasks'], 'Requirements complete'),
+s('Cost and quote', 'Get vendor rates, add margin, get approval if the margin is under your minimum.', ['Vendors', 'Quotations'], 'Quote sent, with an expiry date'),
+s('Follow up and negotiate', 'Save each revision as a new quote version.', ['Activities', 'Quotations'], 'Customer says yes or no'),
+s('Close', 'Mark Won, or Lost with a reason. For a win, upload the signed rate agreement and hand over to operations.', ['Opportunities', 'Documents'], 'Job appears in the operations Pipeline'),
+s('Weekly review', 'Win rate, loss reasons, quote turnaround.', ['Reports'], 'Reviewed')
+]},
+{ id: 'ops', label: 'Operations', group: 'ops', title: 'Operations: booking to delivery', next: 'finance', nextLabel: 'Finance',
+handoff: 'When the POD is uploaded and the job is closed, it moves to Finance as ready to invoice.',
+steps: [
+s('Pick up the handover', 'New won accounts land in the New column of the Pipeline.', ['Pipeline'], 'Accepted by an ops owner'),
+s('Create the job', 'Linked to the company and the agreed rates.', ['Jobs / Shipments'], 'Job number issued'),
+s('Assign vendors', 'Carrier, agent or customs broker, after checking their insurance is still valid.', ['Vendors', 'Partners', 'Insurance'], 'Vendor confirmed'),
+s('Collect and track', 'Update milestones as the shipment moves.', ['Jobs / Shipments'], 'Customer can see live status'),
+s('Handle exceptions', 'Log any delay, damage or claim on the job and tell the customer.', ['Jobs / Shipments', 'Alerts & notifications'], 'Exception resolved'),
+s('Deliver and upload POD', 'Attach the proof of delivery to the job.', ['Jobs / Shipments', 'Documents'], 'POD attached'),
+s('Close the job', 'Confirm vendor costs and extra charges, then set the status to Ready to invoice.', ['Jobs / Shipments'], 'Moves to Finance')
+]},
+{ id: 'finance', label: 'Finance', group: 'finance', title: 'Finance: invoice to cash', next: 'ops', nextLabel: 'Operations',
+handoff: 'Accounts 30 days overdue go on credit hold, which blocks new bookings in Operations.',
+steps: [
+s('Set credit terms', 'Credit limit and payment terms, during sales step 2.', ['Credit status'], 'Approved or declined'),
+s('Draft invoices', 'From jobs marked Ready to invoice.', ['Invoices'], 'Draft created'),
+s('Check', 'Rates against the quote, extra charges approved, POD attached.', ['Invoices'], 'Checked'),
+s('Issue the invoice', 'Send it with the due date.', ['Invoices'], 'Sent, due date set'),
+s('Chase payment', 'Reminder 3 days before the due date, then 7, 15 and 30 days after. Handle disputes.', ['Invoices', 'Activities'], 'Paid or escalated'),
+s('Record the payment', 'Match it to the invoice.', ['Payments received'], 'Invoice marked paid'),
+s('Credit control', 'Hold accounts at 30 days overdue, which blocks new jobs.', ['Credit status'], 'Hold applied or released'),
+s('Close', 'Pay vendor bills, lock the job profit, do the month-end close.', ['Vendor bills', 'Job profitability'], 'Job closed')
+]},
+{ id: 'hr', label: 'HR', group: 'people', title: 'HR: joining to leaving', next: '', nextLabel: '',
+handoff: 'New starters need a login: step 2 is done by an admin in Users.',
+steps: [
+s('Onboard', 'Create the employee profile, contract and documents.', ['Employees', 'Documents'], 'Profile complete'),
+s('Create login', 'Role-based access.', ['Users'], 'Employee can log in'),
+s('Daily attendance', 'Clock in and out, fill in the timesheet.', ['Clock in/out', 'Timesheet'], 'Day recorded'),
+s('Fix missed punches', 'Employee raises a request, manager approves.', ['Punch requests'], 'Corrected'),
+s('Leave', 'Employee requests it, manager approves, holidays show on the calendar.', ['My leave', 'Leave approvals', 'Holidays'], 'Approved and visible'),
+s('Monthly close', 'Review attendance and export it for payroll.', ['Attendance', 'Reports'], 'Payroll file sent'),
+s('Recognition', 'Thank people publicly.', ['Appreciation'], 'Posted'),
+s('Exit', 'Final attendance, collect documents, deactivate the login.', ['Employees', 'Users'], 'Access removed')
+]},
+{ id: 'compliance', label: 'Compliance', group: 'compliance', title: 'Compliance and admin: register to renew', next: 'ops', nextLabel: 'Operations',
+handoff: 'Operations checks vendor insurance here before assigning a job.',
+steps: [
+s('Register', 'Each certification, membership and insurance policy with its expiry date.', ['Certifications', 'Memberships', 'Insurance'], 'Saved, with a document attached'),
+s('Set expiry alerts', '60, 30 and 7 days before each expiry.', ['Alerts & notifications'], 'Alerts set'),
+s('Renew', 'Upload the new document and update the expiry date.', ['Certifications', 'Insurance', 'Documents'], 'Valid again'),
+s('Access review', 'Every quarter: remove leavers, check roles.', ['Users', 'Settings'], 'Reviewed'),
+s('Publish SOPs', 'Write these processes up and announce changes.', ['Knowledge base', 'Announcements'], 'Published')
+]}
+];
+}
+
+// Detail screens
+const OPPORTUNITY = {
+  ref: "OPP-3381", title: "Northwind Retail: UK to Benelux groupage", owner: "Priya S.",
+  stages: [["✓ Enquiry · 10 Nov", "done"], ["✓ Qualified · 11 Nov", "done"], ["Quoted", "current"], ["Negotiation", "todo"], ["Won", "todo"]],
+  reqs: [["Origin", "Daventry DC, NN11"], ["Destination", "Rotterdam + 11 NL/BE drops"], ["Mode", "Road groupage (LTL), pallets"], ["Incoterms", "DAP"], ["Commodity", "Homewares, non-hazardous"], ["Volume", "~26 pallets, 8 shipments / month"], ["Frequency", "Weekly, Tuesday collection"], ["Special handling", "Tail-lift on 12 drops, booking-in"]],
+  lines: [["Linehaul Daventry → Rotterdam", "26 pallets", "£7,280", "£8,840", "17.6%"], ["Fuel surcharge", "14% of linehaul", "£1,019", "£1,238", "17.7%"], ["Export customs declaration", "8 shipments", "£360", "£520", "30.8%"], ["Import clearance (NL)", "8 shipments", "£440", "£640", "31.3%"], ["Tail-lift delivery", "12 drops", "£540", "£780", "30.8%"]],
+  totals: ["£9,639", "£12,018", "£2,379 · 19.8%"],
+  activity: [["Quote v2 sent: fuel at 14%, valid 14 days", "Today, 09:40 · Priya S."], ["Call: customer asked to remove tail-lift on BE drops", "14 Nov · Priya S."], ["Quote v1 sent: £12,640 / month", "12 Nov · Priya S."], ["Qualified: credit check passed, £40k limit", "11 Nov · System"], ["Enquiry received from website form", "10 Nov · Auto-assigned"]]
+};
+const SHIPMENT = {
+  ref: "LGX-24817", customer: "Brooks & Finch", meta: "Container MSKU 482193-0 · Driver J. Okafor",
+  milestones: [["Booked", "14 Nov, 10:12", "done"], ["Collected from port", "15 Nov, 07:40", "done"], ["Customs cleared", "15 Nov, 11:05", "done"], ["Out for delivery", "17 Nov, 06:30", "current"], ["Delivered", "ETA 17 Nov, 14:00", "todo"], ["POD received", "Triggers invoice", "todo"]],
+  charges: [["Container haulage", "n:Contract rate", "£640"], ["Port congestion surcharge", "g:Approved", "£85"], ["Waiting time at delivery, 1 h", "a:Awaiting approval", "£45"]]
+};
+const AGEING = [["Not yet due", "£198.3k", 69, "#1D4ED8"], ["1–30 days", "£46.2k", 16, "#8DB0F5"], ["31–60 days", "£24.6k", 9, "#F2B544"], ["61–90 days", "£11.1k", 4, "#DD6B20"], ["90+ days", "£6.2k", 2, "#8F1D16"]];
+
+// Links from the old prototype screens, and rows that open a detail screen
+const LINK_MAP = {
+  "Workflows.dc.html": "#/hq/workflows", "Main.dc.html": "#/hq/opportunities",
+  "Opportunity.dc.html": "#/hq/opportunity", "Shipments.dc.html": "#/hq/job", "Billing.dc.html": null
+};
+const DETAIL_LINKS = { "Northwind Retail": "#/hq/opportunity", "LGX-24817": "#/hq/job", "LGX-24817 · Brooks & Finch": "#/hq/job" };
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODULE LIST
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const HQ = CRM_MODULES.map((m) => ({ ...m }));
+// Franchise HQ pages join the main menu under "Franchise network"
+for (const m of FRANCHISE_MODULES.filter((x) => x.v === "hq")) {
+  HQ.splice(HQ.findIndex((x) => x.g === "insights"), 0, { ...m, id: "f-" + m.id, g: "franchise", nav: m.id === "profile" ? "Partner profile" : null });
+}
+HQ.splice(HQ.findIndex((x) => x.g === "admin"), 0, { id: "workflows", g: "resources", t: "Department workflows", p: "Print", wf: true, intro: "Pick a department, then a step. The menu pages it happens on are highlighted in the sidebar." });
+// Invoices gets the billing overview: ageing chart and side panels
+const inv = HQ.find((m) => m.id === "invoices");
+inv.ageing = true;
+inv.panels = [
+  ["Ready to invoice", [["LGX-24790 · Vale Medical", "POD received 16 Nov · £1,240", "g:Ready"], ["LGX-24765 · Lumen Audio", "POD received 12 Nov · £3,980", "g:Ready"], ["LGX-24772 · Fernhill Distillery", "POD missing · £2,310", "a:Blocked"]]],
+  ["Credit control", [["Indigo Mills", "£9,920 overdue 38 days · new bookings blocked", "r:On hold"], ["Marsh & Co Builders", "£23,000 used of £25,000 limit", "a:Near limit"], ["Automatic reminders", "3 days before due, then 7, 15 and 30 days after. Credit hold at 30 days overdue."]]]
+];
+const PARTNER = FRANCHISE_MODULES.filter((x) => x.v === "partner");
+const DETAILS = {
+  opportunity: { id: "opportunity", g: "sales", t: OPPORTUNITY.title, detail: "opportunity", parent: "opportunities" },
+  job: { id: "job", g: "ops", t: `${SHIPMENT.ref} · ${SHIPMENT.customer}`, detail: "job", parent: "jobs" }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STATE AND ROUTING
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const state = {
+  view: "hq", mod: "dashboard", tab: 0, q: "", open: {},
+  clockedIn: true, leads: {}, wfDept: "sales", wfStep: 0
+};
+
+function parseHash() {
+  const [, view, id] = (location.hash || "").split("/");
+  const v = view === "partner" ? "partner" : "hq";
+  const list = v === "hq" ? HQ : PARTNER;
+  const valid = list.some((m) => m.id === id) || (v === "hq" && DETAILS[id]);
+  return { view: v, mod: valid ? id : (v === "hq" ? "dashboard" : "home") };
+}
+
+function go(view, mod) {
+  location.hash = `#/${view}/${mod}`;
+}
+
+window.addEventListener("hashchange", () => {
+  const r = parseHash();
+  if (r.view !== state.view || r.mod !== state.mod) { state.tab = 0; state.q = ""; }
+  if (r.view !== state.view) state.open = {};
+  Object.assign(state, r);
+  document.body.classList.remove("nav-open");
+  render();
+  document.getElementById("main").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const TONES = { g: "green", a: "amber", r: "red", b: "blue", n: "gray", t: "teal" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pill = (v) => { const m = /^([garbnt]):(.*)$/.exec(v || ""); return m ? { tone: TONES[m[1]], text: m[2] } : null; };
+const strip = (v) => { const p = pill(v); return p ? p.text : v; };
+const pillHtml = (tone, text) => `<span class="pill tone-${tone}">${esc(text)}</span>`;
+const cell = (v) => { const p = pill(v); return p ? pillHtml(p.tone, p.text) : esc(v); };
+const isNum = (v) => /^[−-]?£[\d,.]+k?$|^[\d.]+%$|^[\d.]+$/.test(strip(v) || "");
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function currentList() { return state.view === "hq" ? HQ : PARTNER; }
+function currentModule() {
+  if (state.view === "hq" && DETAILS[state.mod]) return DETAILS[state.mod];
+  return currentList().find((m) => m.id === state.mod) || currentList()[0];
+}
+
+function waitingLeads() { return PARTNER_LEADS.filter((l) => !state.leads[l.id]).length; }
+
+function workflowHighlights() {
+  if (state.view !== "hq" || state.mod !== "workflows") return new Set();
+  const dept = workflowDepts().find((d) => d.id === state.wfDept);
+  return new Set(dept.steps[state.wfStep].where);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIDEBAR
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function renderNav() {
+  const isHq = state.view === "hq";
+  document.body.classList.toggle("partner", !isHq);
+  const cur = currentModule();
+  const activeId = DETAILS[cur.id] ? cur.parent : cur.id;
+  const hl = workflowHighlights();
+  const groups = isHq ? HQ_GROUPS : PARTNER_GROUPS;
+  const list = currentList();
+
+  let html = `
+    <div class="brand"><span class="logo" aria-hidden="true">L</span><span class="brand-name">Logistics CRM</span></div>
+    <div class="brand-sub">${isHq ? "HQ · Priya S." : "Partner portal · North West"}</div>
+    <div class="viewswitch" role="group" aria-label="Switch view">
+      <button type="button" data-view="hq" aria-pressed="${isHq}">HQ CRM</button>
+      <button type="button" data-view="partner" aria-pressed="${!isHq}">Partner portal</button>
+    </div>`;
+
+  for (const [gid, label] of groups) {
+    const items = list.filter((m) => m.g === gid);
+    if (!items.length) continue;
+    if (!isHq) {
+      html += `<div class="navlabel">${esc(label)}</div>`;
+    } else {
+      const hasActive = items.some((m) => m.id === activeId);
+      const hasHl = items.some((m) => hl.has(m.t));
+      const open = state.open[gid] ?? (hasActive || hasHl);
+      html += `<button type="button" class="grp" data-group="${gid}" aria-expanded="${open}"><span>${esc(label)}</span><span class="chev" aria-hidden="true">${open ? "▾" : "▸"}</span></button>`;
+      if (!open) continue;
+    }
+    for (const m of items) {
+      const name = m.id === "home" ? "Home" : (m.nav || m.t);
+      const badge = m.id === "leads" && waitingLeads() ? `<span class="count">${waitingLeads()}</span>` : m.n ? `<span class="newtag">New</span>` : "";
+      html += `<a class="item${hl.has(m.t) ? " hl" : ""}" href="#/${state.view}/${m.id}"${m.id === activeId ? ' aria-current="page"' : ""}><span>${esc(name)}</span>${badge}</a>`;
+    }
+  }
+  document.getElementById("side").innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAGE BLOCKS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function header(m) {
+  const groups = state.view === "hq" ? HQ_GROUPS : PARTNER_GROUPS;
+  const groupLabel = (groups.find(([g]) => g === m.g) || ["", ""])[1];
+  let link = "";
+  if (m.link) {
+    const href = m.link[0] in LINK_MAP ? LINK_MAP[m.link[0]] : m.link[0];
+    if (href) link = `<a href="${esc(href)}">${esc(m.link[1])} →</a>`;
+  }
+  const back = m.parent ? `<a href="#/hq/${m.parent}">← ${esc(HQ.find((x) => x.id === m.parent).t)}</a><span>/</span>` : `<span>${esc(groupLabel)}</span>`;
+  const badge = state.view === "partner" ? pillHtml("teal", "Partner portal") : "";
+  return `
+    <header class="head">
+      <div>
+        <div class="crumb">${back}${m.n ? pillHtml("amber", "New page") : ""}${badge}${pillHtml("gray", "Sample data")}</div>
+        <h1>${esc(m.t)}</h1>
+        ${m.intro ? `<p class="intro">${esc(m.intro)}</p>` : ""}
+      </div>
+      <div class="actions">
+        ${link}
+        ${m.s ? `<button type="button" class="btn btn-secondary" data-demo="${esc(m.s)}">${esc(m.s)}</button>` : ""}
+        ${m.p ? `<button type="button" class="btn btn-primary" data-demo="${esc(m.p)}">${esc(m.p)}</button>` : ""}
+      </div>
+    </header>`;
+}
+
+function kpis(list) {
+  return `<section class="kpis" aria-label="Summary">${list.map(([l, v, n]) => `
+    <div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${n ? `<div class="n">${esc(n)}</div>` : ""}</div>`).join("")}</section>`;
+}
+
+function filteredRows(m) {
+  let rows = m.rows || [];
+  if (m.tabs && state.tab > 0) rows = rows.filter((r) => strip(r[m.tc]) === m.tabs[state.tab]);
+  const q = state.q.trim().toLowerCase();
+  if (q) rows = rows.filter((r) => r.some((v) => strip(v).toLowerCase().includes(q)));
+  return rows;
+}
+
+function tableBody(m) {
+  const rows = filteredRows(m);
+  if (!rows.length) return `<p class="empty">Nothing matches.</p>`;
+  const numeric = m.cols.map((_, i) => rows.every((r) => r[i] === "—" || isNum(r[i])));
+  return `<table>
+    <thead><tr>${m.cols.map((c, i) => `<th${numeric[i] && i ? ' class="num"' : ""}>${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((r) => `<tr>${r.map((v, i) => {
+      const link = i === 0 && DETAIL_LINKS[v];
+      const inner = link ? `<a href="${link}">${esc(v)}</a>` : cell(v);
+      return `<td${numeric[i] && i ? ' class="num"' : ""}>${inner}</td>`;
+    }).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+function table(m) {
+  return `
+    <div class="toolbar">
+      ${m.tabs ? `<div class="tabs" role="group" aria-label="Filter">${m.tabs.map((t, i) => `<button type="button" class="tab" data-tab="${i}" aria-pressed="${i === state.tab}">${esc(t)}</button>`).join("")}</div>` : "<span></span>"}
+      <label class="sr" for="q">Search ${esc(m.t)}</label>
+      <input id="q" class="search" type="search" placeholder="Search ${esc(m.t.toLowerCase())}" value="${esc(state.q)}">
+    </div>
+    <section class="card tablecard" aria-label="${esc(m.tableTitle || m.t)}">
+      ${m.tableTitle ? `<h2 style="padding:12px 12px 0">${esc(m.tableTitle)}</h2>` : ""}
+      <div class="tablewrap" id="tbl">${tableBody(m)}</div>
+    </section>`;
+}
+
+function panels(list) {
+  return `<div class="panels">${list.map(([title, items]) => `
+    <section class="card"><h2>${esc(title)}</h2><div>${items.map(([a, b, p]) => `
+      <div class="prow"><div><div class="a">${esc(a)}</div>${b ? `<div class="b">${esc(b)}</div>` : ""}</div>${p ? cell(p) : ""}</div>`).join("")}
+    </div></section>`).join("")}</div>`;
+}
+
+function board(cols) {
+  return `<div class="board"><div class="board-grid" style="--cols:${cols.length}">${cols.map(([name, cards]) => `
+    <section class="col" aria-label="${esc(name)}"><h2>${esc(name)} <span>· ${cards.length}</span></h2>
+      ${cards.map(([t, s, v, p]) => {
+        const link = DETAIL_LINKS[t];
+        const tag = link ? "a" : "div";
+        return `<${tag} class="kcard"${link ? ` href="${link}"` : ""}><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div>${p ? cell(p) : ""}<div class="v">${esc(v)}</div></${tag}>`;
+      }).join("")}
+    </section>`).join("")}</div></div>`;
+}
+
+function calendar(days) {
+  return `<section class="card" aria-label="Week of 16 November">
+    <div class="toolbar"><h2>Week of 16 November 2026</h2><div class="legend">${pillHtml("blue", "Internal")}${pillHtml("green", "Customer")}${pillHtml("amber", "Ops and finance")}${pillHtml("gray", "Leave and other")}</div></div>
+    <div class="board"><div class="week">${days.map(([d, evs]) => `
+      <div class="day"><strong>${esc(d)}</strong>${evs.map(([time, title, tone]) => `<div class="ev tone-${tone}"><span>${esc(time)}</span><b>${esc(title)}</b></div>`).join("")}</div>`).join("")}
+    </div></div></section>`;
+}
+
+function clock() {
+  const on = state.clockedIn;
+  return `<section class="card" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:24px">
+    <div style="display:flex;flex-direction:column;gap:6px">${pillHtml(on ? "green" : "gray", on ? "Clocked in" : "Clocked out")}
+      <div class="display" style="font-size:30px;font-weight:600">${on ? "Working since 08:47" : "You are clocked out"}</div>
+      <div style="color:var(--ink-2)">Daventry office · shift 09:00 to 17:30</div></div>
+    <div class="actions"><button type="button" class="btn btn-secondary" data-demo="Start break">Start break</button>
+      <button type="button" class="btn btn-primary" data-clock style="min-width:140px">${on ? "Clock out" : "Clock in"}</button></div>
+  </section>`;
+}
+
+function ageing() {
+  return `<section class="card" aria-labelledby="age">
+    <div class="toolbar"><h2 id="age">Receivables ageing</h2><span style="color:var(--muted);font-size:13px">£286,400 outstanding across 312 invoices</span></div>
+    <div class="ageing" role="img" aria-label="${AGEING.map(([l, , p]) => `${l} ${p}%`).join(", ")}">${AGEING.map(([, , p, c]) => `<div style="flex:${p};background:${c}"></div>`).join("")}</div>
+    <div class="legend">${AGEING.map(([l, v, , c]) => `<span><span class="sw" style="background:${c}"></span>${esc(l)} · ${esc(v)}</span>`).join("")}</div>
+  </section>`;
+}
+
+function leads() {
+  return `<div class="panels">${PARTNER_LEADS.map((l) => {
+    const d = state.leads[l.id];
+    const foot = d
+      ? pillHtml(d === "accepted" ? "teal" : "gray", d === "accepted" ? "Accepted: added to your pipeline" : "Declined: sent back to HQ")
+      : `<div class="actions"><button type="button" class="btn btn-primary" style="flex:1" data-lead="${l.id}" data-answer="accepted">Accept</button><button type="button" class="btn btn-secondary" style="flex:1" data-lead="${l.id}" data-answer="declined">Decline</button></div>`;
+    return `<article class="card" style="gap:10px">
+      <div class="toolbar"><span class="lbl">${esc(l.ref)} · from HQ</span>${pillHtml(l.slaTone, l.sla)}</div>
+      <h2 style="font-size:17px">${esc(l.company)}</h2>
+      <div>${esc(l.lane)}</div><div style="color:var(--muted);font-size:13px">${esc(l.detail)}</div>
+      <div style="font-weight:600;border-top:1px solid var(--line-2);padding-top:10px">${esc(l.value)}</div>${foot}</article>`;
+  }).join("")}</div>`;
+}
+
+function workflows() {
+  const all = workflowDepts();
+  const dept = all.find((d) => d.id === state.wfDept);
+  const step = Math.min(state.wfStep, dept.steps.length - 1);
+  return `
+    <div class="tabs" role="group" aria-label="Department">${all.map((d) => `<button type="button" class="tab" data-dept="${d.id}" aria-pressed="${d.id === dept.id}">${esc(d.label)}</button>`).join("")}</div>
+    <section class="card" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:16px 20px">
+      <div><h2 class="display" style="font-size:20px">${esc(dept.title)}</h2><div class="lbl" style="margin-top:4px">${dept.steps.length} steps, from opening to closing</div></div>
+      ${pillHtml("gray", `Step ${step + 1} selected`)}
+    </section>
+    <ol class="steps">${dept.steps.map((s, i) => `<li><button type="button" class="step" data-step="${i}" aria-pressed="${i === step}">
+      <span class="stepnum">${i + 1}</span>
+      <span style="flex:2 1 260px;display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-size:15px;font-weight:600">${esc(s.title)}</span><span style="font-size:13px;color:var(--ink-2)">${esc(s.detail)}</span></span>
+      <span style="flex:1 1 200px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Where in the CRM</span><span style="display:flex;flex-wrap:wrap;gap:6px">${s.where.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</span></span>
+      <span style="flex:1 1 180px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Done when</span><span style="font-size:13px">${esc(s.done)}</span></span>
+    </button></li>`).join("")}</ol>
+    <section class="dark"><div style="flex:1 1 320px"><div style="font-size:12px;color:#B7BDC8">Hand-off</div><div style="font-size:15px;margin-top:4px">${esc(dept.handoff)}</div></div>
+      ${dept.next ? `<button type="button" class="btn btn-secondary" data-dept="${dept.next}">Go to ${esc(dept.nextLabel)} →</button>` : ""}</section>
+    ${panels([["Automatic hand-offs between departments", [["Opportunity marked Won", "A job is created in the operations Pipeline"], ["POD uploaded", "The job is ready to invoice"], ["Invoice 30 days overdue", "Credit hold blocks new bookings"]]]])}`;
+}
+
+function opportunityDetail() {
+  const o = OPPORTUNITY;
+  return `
+    <div class="actions">${pillHtml("blue", "Quoted")}${pillHtml("gray", "Owner: " + o.owner)}<span style="flex:1"></span>
+      <button type="button" class="btn btn-secondary" data-demo="Mark lost">Mark lost</button>
+      <button type="button" class="btn btn-secondary" data-demo="Revise quote">Revise quote</button>
+      <button type="button" class="btn btn-primary" data-demo="Mark won and onboard">Mark won and onboard</button></div>
+    <ol class="stages" aria-label="Stage">${o.stages.map(([l, s]) => `<li><div class="bar ${s}"></div><span${s === "current" ? ' style="font-weight:600"' : s === "todo" ? ' style="color:var(--muted)"' : ""}>${esc(l)}</span></li>`).join("")}</ol>
+    <div class="split"><div class="wide">
+      <section class="card"><h2>Shipment requirements</h2><div class="dl">${o.reqs.map(([k, v]) => `<div><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div></section>
+      <section class="card"><div class="toolbar"><h2>Quote v2 · monthly estimate</h2><span class="lbl">Valid until 1 Dec 2026 · Benelux groupage rate card</span></div>
+        <div class="tablewrap"><table><thead><tr><th>Charge</th><th>Basis</th><th class="num">Cost</th><th class="num">Sell</th><th class="num">Margin</th></tr></thead><tbody>
+        ${o.lines.map((l) => `<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td class="num">${esc(l[2])}</td><td class="num">${esc(l[3])}</td><td class="num">${esc(l[4])}</td></tr>`).join("")}
+        <tr><td>Total per month</td><td></td><td class="num"><strong>${o.totals[0]}</strong></td><td class="num"><strong>${o.totals[1]}</strong></td><td class="num"><strong>${o.totals[2]}</strong></td></tr></tbody></table></div>
+        <div class="toolbar" style="border-top:1px solid var(--line-2);padding-top:14px">${pillHtml("green", "Above 15% margin floor: no approval needed")}<div class="actions"><button type="button" class="btn btn-secondary" data-demo="Preview PDF">Preview PDF</button><button type="button" class="btn btn-secondary" data-demo="Add charge">Add charge</button></div></div>
+      </section></div>
+      <div class="narrow">
+        <section class="card"><h2>Account</h2><div class="dl" style="grid-template-columns:1fr">
+          <div><div class="k">Company</div><div class="v">Northwind Retail Ltd</div></div><div><div class="k">Main contact</div><div class="v">Hannah Cole, Head of Logistics</div></div>
+          <div><div class="k">Credit</div><div class="v">${pillHtml("green", "Approved")} · £40,000 limit · 30 days</div></div></div></section>
+        <section class="card"><h2>Next task</h2><div>Follow up on quote v2 with Hannah</div><div class="lbl">Due Thu 20 Nov · auto-reminder if no reply</div>
+          <div class="actions"><button type="button" class="btn btn-primary" data-demo="Log call">Log call</button><button type="button" class="btn btn-secondary" data-demo="Send email">Send email</button></div></section>
+        <section class="card"><h2>Activity</h2><ol class="timeline">${o.activity.map(([w, t]) => `<li><span class="bullet" aria-hidden="true"></span><div><div>${esc(w)}</div><div class="lbl">${esc(t)}</div></div></li>`).join("")}</ol></section>
+      </div></div>`;
+}
+
+function jobDetail() {
+  const s = SHIPMENT;
+  return `
+    <div class="split"><div class="wide">
+      <section class="card"><div class="toolbar"><h2>Tracking</h2><span class="lbl">${esc(s.meta)}</span></div>
+        <ol class="milestones">${s.milestones.map(([l, t, st]) => `<li><div style="display:flex;align-items:center;gap:6px"><span class="dot ${st}" aria-hidden="true"></span><span style="height:2px;background:#D5D9E0;flex:1"></span></div><span style="font-size:13px${st === "current" ? ";font-weight:600" : st === "todo" ? ";color:var(--muted)" : ""}">${esc(l)}</span><span class="lbl">${esc(t)}</span></li>`).join("")}</ol>
+        <div class="actions" style="border-top:1px solid var(--line-2);padding-top:14px"><button type="button" class="btn btn-secondary" data-demo="Share tracking link">Share tracking link</button><button type="button" class="btn btn-secondary" data-demo="Log exception">Log exception</button><button type="button" class="btn btn-secondary" data-demo="Upload POD">Upload POD</button></div>
+      </section></div>
+      <div class="narrow"><section class="card"><h2>Charges on this job</h2>
+        ${s.charges.map(([n, st, a]) => `<div class="prow"><div><div class="a">${esc(n)}</div><div style="margin-top:4px">${cell(st)}</div></div><strong>${esc(a)}</strong></div>`).join("")}
+        <div class="lbl" style="border-top:1px solid var(--line-2);padding-top:12px">Approved charges go to billing automatically when the POD is uploaded.</div>
+        <button type="button" class="btn btn-primary" data-demo="Approve waiting time" style="align-self:flex-start">Approve waiting time</button></section></div></div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RENDER
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function render() {
+  renderNav();
+  const m = currentModule();
+  let k = m.kpis;
+  if (k === "dyn") {
+    const w = waitingLeads();
+    k = [["Leads waiting", String(w), w ? "Accept within 2 h" : "All answered"], ["Jobs in progress", "27", "4 delivered this week"], ["Revenue, November so far", "£104,600", "Up to 25 Nov"], ["Next royalty payment", "Est. £8,600", "Due 20 Dec"]];
+  }
+  const title = m.id === "home" ? { ...m, t: "Good morning, Daniel" } : m;
+  let html = header(title);
+  if (k) html += kpis(k);
+  if (m.detail === "opportunity") html += opportunityDetail();
+  if (m.detail === "job") html += jobDetail();
+  if (m.wf) html += workflows();
+  if (m.clock) html += clock();
+  if (m.leadsBlock) html += leads();
+  if (m.kan) html += board(m.kan);
+  if (m.cal) html += calendar(m.cal);
+  if (m.ageing) html += ageing();
+  if (m.cols) html += table(m);
+  if (m.panels) html += panels(m.panels);
+  document.getElementById("main").innerHTML = html;
+  document.title = `${m.t} · Logistics CRM`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   EVENTS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("button");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.view) { go(d.view, d.view === "hq" ? "dashboard" : "home"); return; }
+  if (d.group) { const open = el.getAttribute("aria-expanded") === "true"; state.open[d.group] = !open; renderNav(); return; }
+  if (d.tab) { state.tab = Number(d.tab); render(); return; }
+  if (d.clock !== undefined) { state.clockedIn = !state.clockedIn; render(); toast(state.clockedIn ? "Clocked in" : "Clocked out"); return; }
+  if (d.lead) { state.leads[d.lead] = d.answer; render(); toast(d.answer === "accepted" ? "Lead accepted" : "Lead sent back to HQ"); return; }
+  if (d.dept) { state.wfDept = d.dept; state.wfStep = 0; state.open = {}; render(); return; }
+  if (d.step) { state.wfStep = Number(d.step); state.open = {}; render(); return; }
+  if (d.demo) { toast(`“${d.demo}” isn't connected in this prototype yet`); }
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "q") return;
+  state.q = e.target.value;
+  document.getElementById("tbl").innerHTML = tableBody(currentModule());
+});
+
+document.getElementById("menuBtn").addEventListener("click", (e) => {
+  const open = document.body.classList.toggle("nav-open");
+  e.currentTarget.setAttribute("aria-expanded", String(open));
+});
+
+Object.assign(state, parseHash());
+render();
+</script>
+</body>
+</html>

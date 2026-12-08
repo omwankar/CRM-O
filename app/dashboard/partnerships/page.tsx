@@ -43,10 +43,11 @@ export default function PartnersPage() {
   const partners = data?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-[32px] font-medium text-foreground">Partners</h1>
+          <div className="text-[13px] text-ink-muted">Operations</div>
+          <h1 className="page-title">Partners</h1>
           <p className="text-[14px] text-muted-foreground">
             Co-loaders, customs agents, and logistics partners linked to Jobs
           </p>

@@ -324,7 +324,7 @@ export default function ProjectDetailPage() {
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-[32px] font-medium text-foreground">{project.project_name}</h1>
+            <h1 className="page-title">{project.project_name}</h1>
             <code className="text-[13px] text-muted-foreground font-mono">{project.project_id}</code>
           </div>
           <p className="text-[14px] text-muted-foreground">

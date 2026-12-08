@@ -50,9 +50,10 @@ export default function CreditStatusPage() {
   const rows = data?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <div className="text-[13px] text-ink-muted">Finance</div>
+          <h1 className="page-title flex items-center gap-2">
           <Landmark className="w-8 h-8" />
           Credit status
         </h1>

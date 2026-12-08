@@ -214,7 +214,7 @@ export default function NewProjectPage() {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-[32px] font-medium text-foreground">New Project</h1>
+          <h1 className="page-title">New Project</h1>
           <p className="text-[14px] text-muted-foreground">
             For internal / non-shipment work. Tracking a real shipment?{' '}
             <button

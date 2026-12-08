@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarChart,
@@ -24,6 +25,10 @@ import {
   getTimelogReport,
   getCompanyMonthlyReport,
 } from '@/lib/api/reports';
+import { Toolbar } from '@/components/crm';
+import { SalesReportsView } from '@/components/sales-reports/SalesReportsView';
+
+const REPORT_MODULE_TABS = ['Reports', 'Sales'] as const;
 
 function downloadCsv(filename: string, rows: Array<Record<string, string | number>>) {
   if (!rows.length) return;
@@ -329,17 +334,46 @@ function MonthlyTab() {
   );
 }
 
-export default function ReportsPage() {
+function ReportsPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab');
   const { canWrite, isLoading } = useCurrentUser();
+
+  const activeModuleTab = tab === 'sales' ? 'Sales' : 'Reports';
+  const onModuleTabChange = (label: number | string) => {
+    const t = String(label);
+    if (t === 'Sales') router.push('/dashboard/reports?tab=sales');
+    else router.push('/dashboard/reports');
+  };
 
   if (isLoading) {
     return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>;
   }
 
+  if (tab === 'sales') {
+    return (
+      <div className="page-shell">
+        <Toolbar
+          tabs={[...REPORT_MODULE_TABS]}
+          activeTab={activeModuleTab}
+          onTabChange={onModuleTabChange}
+        />
+        <SalesReportsView />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      <Toolbar
+        tabs={[...REPORT_MODULE_TABS]}
+        activeTab={activeModuleTab}
+        onTabChange={onModuleTabChange}
+      />
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <div className="text-[13px] text-ink-muted">Insights</div>
+          <h1 className="page-title flex items-center gap-2">
           <BarChart3 className="w-8 h-8 text-blue-600" />
           Reports
         </h1>
@@ -374,5 +408,14 @@ export default function ReportsPage() {
         )}
       </Tabs>
     </div>
+  );
+}
+
+
+export default function ReportsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
+      <ReportsPageInner />
+    </Suspense>
   );
 }

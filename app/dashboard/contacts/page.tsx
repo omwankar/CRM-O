@@ -168,10 +168,11 @@ export default function ContactsPage() {
     ENTITY_TYPES.find((t) => t.value === type)?.label || type;
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Contacts</h1>
+          <div className="text-[13px] text-ink-muted">Sales</div>
+          <h1 className="page-title">Contacts</h1>
           <p className="text-muted-foreground">
             People directory — link one person to companies, buyers, vendors, partners, leads, or deals.
           </p>

@@ -10,42 +10,57 @@
 }
 
 :root {
-  /* Bright, colorful light theme */
-  --background: #EEF4FF;
-  --foreground: #0F172A;
+  /* Logistics CRM tokens (design/logistics-crm.html) */
+  --ink: #14171F;
+  --ink-2: #3A404C;
+  --ink-muted: #5B6270;
+  --line: #E3E6EB;
+  --line-2: #EEF0F3;
+  --line-strong: #D5D9E0;
+  --ground: #F3F5FA;
+  --brand: #1D4ED8;
+  --brand-hover: #1A3FA8;
+  --side: #111827;
+  --side-hover: #1F2937;
+  --side-on: #1E3A8A;
+  --side-text: #C9CED6;
+  --side-label: #9CA3AF;
+
+  --background: var(--ground);
+  --foreground: var(--ink);
   --card: #FFFFFF;
-  --card-foreground: #1E293B;
+  --card-foreground: var(--ink);
   --popover: #FFFFFF;
-  --popover-foreground: #1E293B;
-  --primary: #2563EB;
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
   --primary-foreground: #FFFFFF;
-  --secondary: #E0F2FE;
-  --secondary-foreground: #075985;
-  --muted: #F1F5FF;
-  --muted-foreground: #64748B;
-  --accent: #EEF2FF;
-  --accent-foreground: #3730A3;
-  --destructive: #E11D48;
+  --secondary: #EEF0F3;
+  --secondary-foreground: var(--ink-2);
+  --muted: #EEF0F3;
+  --muted-foreground: var(--ink-muted);
+  --accent: #E8EEFC;
+  --accent-foreground: #1A44B8;
+  --destructive: #A8201A;
   --destructive-foreground: #FFFFFF;
-  --warning: #F59E0B;
+  --warning: #7A4A00;
   --warning-foreground: #FFFFFF;
-  --border: rgba(37, 99, 235, 0.14);
-  --input: rgba(37, 99, 235, 0.16);
-  --ring: #2563EB;
-  --chart-1: #2563EB;
-  --chart-2: #14B8A6;
-  --chart-3: #8B5CF6;
-  --chart-4: #F43F5E;
-  --chart-5: #F59E0B;
-  --radius: 0.9rem;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #334155;
-  --sidebar-primary: #2563EB;
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--brand);
+  --chart-1: #1D4ED8;
+  --chart-2: #0F6B5F;
+  --chart-3: #8DB0F5;
+  --chart-4: #DD6B20;
+  --chart-5: #F2B544;
+  --radius: 12px;
+  --sidebar: var(--side);
+  --sidebar-foreground: var(--side-text);
+  --sidebar-primary: var(--side-on);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EFF6FF;
-  --sidebar-accent-foreground: #1D4ED8;
-  --sidebar-border: rgba(37, 99, 235, 0.12);
-  --sidebar-ring: #2563EB;
+  --sidebar-accent: var(--side-hover);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #93AEF0;
 }
 
 .dark {
@@ -87,8 +102,23 @@
 }
 
 @theme inline {
-  --font-sans: 'Olgan', 'Cas Olgans', var(--font-jakarta), 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
-  --font-serif: 'Olgan', 'Cas Olgans', var(--font-jakarta), 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: var(--font-inter), Inter, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), 'Space Grotesk', var(--font-inter), sans-serif;
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-line-strong: var(--line-strong);
+  --color-ground: var(--ground);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-side: var(--side);
+  --color-side-hover: var(--side-hover);
+  --color-side-on: var(--side-on);
+  --color-side-text: var(--side-text);
+  --color-side-label: var(--side-label);
   --font-mono: 'Geist Mono', 'Geist Mono Fallback';
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -136,12 +166,8 @@
     @apply text-foreground min-h-screen;
     font-family: var(--font-sans), sans-serif;
     background-color: var(--background);
-    background-image:
-      radial-gradient(circle at 0% -10%, rgba(59, 130, 246, 0.22), transparent 42%),
-      radial-gradient(circle at 100% 0%, rgba(20, 184, 166, 0.16), transparent 38%),
-      radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.14), transparent 42%),
-      radial-gradient(circle at 0% 100%, rgba(244, 63, 94, 0.08), transparent 36%);
-    background-attachment: fixed;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   button,
@@ -157,19 +183,19 @@
 
   /* Typography Scale */
   h1 {
-    @apply font-sans text-[32px] font-medium leading-tight text-foreground;
+    @apply font-sans text-[34px] font-medium leading-tight text-foreground;
   }
   h2 {
-    @apply font-sans text-[24px] font-medium leading-tight text-foreground;
+    @apply font-sans text-[26px] font-medium leading-tight text-foreground;
   }
   h3 {
-    @apply font-sans text-[18px] font-medium leading-tight text-foreground;
+    @apply font-sans text-[20px] font-medium leading-tight text-foreground;
   }
   h4 {
-    @apply font-sans text-[15px] font-medium leading-tight text-foreground;
+    @apply font-sans text-[16px] font-medium leading-tight text-foreground;
   }
   p {
-    @apply text-[14px] leading-[1.7] text-foreground;
+    @apply text-[15px] leading-[1.7] text-foreground;
   }
   .dark p {
     @apply text-slate-300;
@@ -179,7 +205,11 @@
   input,
   textarea,
   select {
-    @apply h-9 rounded-lg border-[0.5px] border-border bg-background px-3 text-[14px] text-foreground outline-none transition-all duration-150 focus:ring-2 focus:ring-primary/20;
+    @apply min-h-11 rounded-lg border border-line-strong bg-white px-3.5 text-[14px] text-ink outline-none transition-all duration-150 focus:border-brand focus:ring-2 focus:ring-brand/20;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display), var(--font-sans), sans-serif;
   }
 
   input::placeholder,
@@ -191,74 +221,79 @@
 @layer components {
   /* Page Layout */
   .page-shell {
-    @apply space-y-8;
+    @apply flex flex-col gap-6;
   }
 
   .page-header {
-    @apply flex flex-col gap-4 md:flex-row md:items-center md:justify-between;
+    @apply flex flex-wrap items-end justify-between gap-4;
   }
 
   .page-title {
-    @apply font-sans text-[32px] font-medium leading-tight text-foreground;
+    @apply mt-1.5 font-display text-[34px] font-semibold leading-tight tracking-tight text-ink;
   }
 
   .page-subtitle {
-    @apply text-[14px] leading-[1.7] text-muted-foreground;
+    @apply mt-1.5 max-w-[760px] text-[15px] leading-[1.5] text-ink-2;
   }
 
   /* Cards */
   .surface-card {
-    @apply rounded-xl border-[0.5px] border-border bg-card p-5 shadow-[0_8px_24px_rgba(37,99,235,0.06)] transition-all duration-200 hover:border-primary/30 hover:shadow-[0_12px_28px_rgba(37,99,235,0.10)];
+    @apply flex flex-col gap-3.5 rounded-xl border border-line bg-card p-5 shadow-sm;
   }
 
   /* Buttons */
   .btn-primary {
-    @apply h-9 rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all duration-150 active:scale-[0.97] hover:bg-primary/90;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand bg-brand px-4 text-[15px] font-medium text-white hover:bg-brand-hover;
   }
-  
+
   .btn-ghost {
-    @apply h-9 rounded-lg border-[0.5px] border-border bg-transparent px-4 text-[14px] font-medium text-foreground transition-all duration-150 active:scale-[0.97] hover:bg-muted;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[15px] font-medium text-ink hover:bg-ground;
   }
 
   /* Badges/Pills */
   .badge {
-    @apply inline-flex items-center rounded-full px-[10px] py-[3px] text-[11px] font-medium transition-all duration-150 cursor-pointer hover:opacity-80;
+    @apply inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold;
   }
-  
+
   .badge-success {
-    @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400;
+    @apply bg-[#E3F4EA] text-[#0B6B3F];
   }
-  
+
   .badge-warning {
-    @apply bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400;
+    @apply bg-[#FDF1DC] text-[#7A4A00];
   }
-  
+
   .badge-danger {
-    @apply bg-rose-100 text-rose-700 dark:bg-red-500/20 dark:text-red-400;
+    @apply bg-[#FDECEA] text-[#A8201A];
   }
-  
+
   .badge-info {
-    @apply bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400;
+    @apply bg-[#E8EEFC] text-[#1A44B8];
   }
 
   /* Tables */
   .data-table {
-    @apply w-full text-[13px];
+    @apply w-full border-collapse;
   }
-  
-  .data-table thead {
-    @apply bg-muted;
-  }
-  
+
   .data-table th {
-    @apply px-4 py-3 text-left font-medium text-muted-foreground;
+    @apply whitespace-nowrap border-b border-line px-3 py-3 text-left text-[13px] font-semibold text-ink-muted;
   }
-  
+
   .data-table td {
-    @apply border-b-[0.5px] border-border px-4 py-3 transition-colors duration-100 hover:bg-muted/50;
+    @apply border-b border-line-2 p-3.5 text-[15px] text-ink-2;
   }
-  
+
+  .data-table td:first-child {
+    @apply font-semibold text-ink;
+  }
+
   .data-table tr:last-child td {
     @apply border-b-0;
+  }
+
+  /* Artifact blocks used by components/crm */
+  .crm-main {
+    @apply flex flex-col gap-5 px-4 pb-10 pt-5 md:px-8 md:pb-12 md:pt-7;
   }
 }

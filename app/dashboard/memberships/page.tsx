@@ -69,6 +69,7 @@ export default function MembershipsPage() {
     <div className="page-shell">
       <div className="page-header">
         <div>
+          <div className="text-[13px] text-ink-muted">Compliance</div>
           <h1 className="page-title">Memberships</h1>
           <p className="page-subtitle">
             {canWrite ? 'Manage organization memberships' : 'View organization memberships'}

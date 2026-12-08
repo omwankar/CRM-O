@@ -94,6 +94,7 @@ export default function CertificationsPage() {
       {/* Header */}
       <div className="page-header">
         <div>
+          <div className="text-[13px] text-ink-muted">Compliance</div>
           <h1 className="page-title">Certifications</h1>
           <p className="page-subtitle">
             {isAdmin

@@ -67,7 +67,7 @@ export default function NewKbArticlePage() {
         <ArrowLeft className="w-4 h-4 mr-2" />
         Back
       </Button>
-      <h1 className="text-3xl font-bold">New article</h1>
+      <h1 className="page-title">New article</h1>
       <Card className="p-6">
         <KbArticleForm value={form} onChange={setForm} />
 

@@ -141,7 +141,8 @@ export default function TimesheetPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Timesheet</h1>
+          <div className="text-[13px] text-ink-muted">My time</div>
+          <h1 className="page-title">Timesheet</h1>
           <p className="text-sm text-muted-foreground">
             {isReviewer
               ? `${logs.length} updates · ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}`

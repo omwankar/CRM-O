@@ -119,11 +119,12 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">User Management</h1>
+          <div className="text-[13px] text-ink-muted">Admin</div>
+          <h1 className="page-title">User Management</h1>
           <p className="text-muted-foreground">Manage your team</p>
         </div>
         <Button onClick={() => setInviteOpen(true)}>

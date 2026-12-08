@@ -212,7 +212,7 @@ export default function InvoiceDetailPage() {
 
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-mono">{invoice.invoice_number}</h1>
+          <h1 className="page-title font-mono">{invoice.invoice_number}</h1>
           <p className="text-muted-foreground">{buyerName}</p>
           <p className="text-lg font-semibold mt-1">{formatMoney(Number(invoice.total), invoice.currency)}</p>
           <span

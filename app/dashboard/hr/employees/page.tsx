@@ -26,9 +26,10 @@ export default function HrEmployeesPage() {
   const employees = data?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div>
-        <h1 className="text-3xl font-bold">Employees</h1>
+        <div className="text-[13px] text-ink-muted">People (HR)</div>
+          <h1 className="page-title">Employees</h1>
         <p className="text-muted-foreground">
           Company directory — new employees are added by super admin on the Users page
         </p>

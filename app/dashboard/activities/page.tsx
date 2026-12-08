@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Phone, Mail, Users, StickyNote, Plus, Loader2, Activity } from 'lucide-react';
@@ -38,6 +39,10 @@ import {
 } from '@/types/activities';
 import type { TaskEntityType } from '@/types/tasks';
 import { formatUkDateTime } from '@/lib/date';
+import { Toolbar } from '@/components/crm';
+import { EmailsView } from '@/components/emails/EmailsView';
+
+const ACTIVITY_MODULE_TABS = ['Activities', 'Emails'] as const;
 
 const TYPE_ICON: Record<ActivityType, typeof Phone> = {
   call: Phone,
@@ -74,7 +79,18 @@ const ENTITY_HREF: Partial<Record<ActivityEntityType, (id: string) => string>> =
   partnership: (id) => `/dashboard/partnerships/${id}`,
 };
 
-export default function ActivitiesPage() {
+function ActivitiesPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab');
+
+  const activeModuleTab = tab === 'emails' ? 'Emails' : 'Activities';
+  const onModuleTabChange = (label: number | string) => {
+    const t = String(label);
+    if (t === 'Emails') router.push('/dashboard/activities?tab=emails');
+    else router.push('/dashboard/activities');
+  };
+
   const qc = useQueryClient();
   const [typeFilter, setTypeFilter] = useState('all');
   const [open, setOpen] = useState(false);
@@ -96,6 +112,7 @@ export default function ActivitiesPage() {
         type: typeFilter === 'all' ? undefined : typeFilter,
         limit: 100,
       }),
+    enabled: tab !== 'emails',
   });
 
   const createMut = useMutation({
@@ -133,11 +150,30 @@ export default function ActivitiesPage() {
 
   const rows = data?.data || [];
 
+  if (tab === 'emails') {
+    return (
+      <div className="page-shell">
+        <Toolbar
+          tabs={[...ACTIVITY_MODULE_TABS]}
+          activeTab={activeModuleTab}
+          onTabChange={onModuleTabChange}
+        />
+        <EmailsView />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      <Toolbar
+        tabs={[...ACTIVITY_MODULE_TABS]}
+        activeTab={activeModuleTab}
+        onTabChange={onModuleTabChange}
+      />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Activities</h1>
+          <div className="text-[13px] text-ink-muted">Sales</div>
+          <h1 className="page-title">Activities</h1>
           <p className="mt-1 text-muted-foreground">
             Calls, emails, meetings, and notes across leads, deals, and accounts.
           </p>
@@ -343,5 +379,14 @@ export default function ActivitiesPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+
+export default function ActivitiesPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
+      <ActivitiesPageInner />
+    </Suspense>
   );
 }

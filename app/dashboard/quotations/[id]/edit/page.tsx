@@ -25,7 +25,7 @@ export default function EditQuotationPage() {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-3xl font-bold">Edit Quotation</h1>
+          <h1 className="page-title">Edit Quotation</h1>
           <p className="text-muted-foreground">Update quotation details</p>
         </div>
       </div>

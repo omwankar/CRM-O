@@ -101,10 +101,11 @@ export default function AnnouncementsPage() {
   const items = data?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <div className="text-[13px] text-ink-muted">My workspace</div>
+          <h1 className="page-title flex items-center gap-2">
             <Megaphone className="w-8 h-8 text-amber-500" />
             Announcements
           </h1>

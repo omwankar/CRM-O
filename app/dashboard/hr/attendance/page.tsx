@@ -45,10 +45,11 @@ export default function HrAttendancePage() {
   const monthLabel = formatUkMonthYear(`${month}-01`);
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <div className="text-[13px] text-ink-muted">People (HR)</div>
+          <h1 className="page-title flex items-center gap-2">
             <ClipboardList className="w-8 h-8" />
             Attendance
           </h1>

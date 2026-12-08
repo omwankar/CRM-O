@@ -141,7 +141,7 @@ export default function HrEmployeeDetailPage() {
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">{employee.full_name || employee.email}</h1>
+          <h1 className="page-title">{employee.full_name || employee.email}</h1>
           <p className="text-muted-foreground">{employee.email}</p>
           {employee.employee_id && (
             <p className="font-mono text-sm mt-1 text-primary">ID: {employee.employee_id}</p>

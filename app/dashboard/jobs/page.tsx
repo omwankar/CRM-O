@@ -56,10 +56,11 @@ export default function JobsPage() {
   }, [filters]);
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-[32px] font-medium text-foreground">Jobs / Shipments</h1>
+          <div className="text-[13px] text-ink-muted">Operations</div>
+          <h1 className="page-title">Jobs / Shipments</h1>
           <p className="text-[14px] leading-[1.7] text-muted-foreground">
             Track shipments from booking through POD and close-out
           </p>

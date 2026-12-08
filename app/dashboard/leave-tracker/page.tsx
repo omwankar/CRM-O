@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,11 @@ import { decideLeave, getHrLeaves } from '@/lib/api/hr/leaves';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatUkTime, formatUkMonthYear, ukMonthKey } from '@/lib/date';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Toolbar } from '@/components/crm';
+import { StaffHolidaysView } from '@/components/hr/StaffHolidaysView';
+
+const LEAVE_TRACKER_TABS = ['My leave', 'Holidays'] as const;
 
 function statusBadge(status: string) {
   if (status === 'approved') return 'bg-emerald-100 text-emerald-800';
@@ -51,7 +56,18 @@ function formatTime(iso: string | null) {
   return formatUkTime(iso);
 }
 
-export default function LeaveTrackerPage() {
+function LeaveTrackerPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab');
+
+  const activeModuleTab = tab === 'holidays' ? 'Holidays' : 'My leave';
+  const onModuleTabChange = (label: number | string) => {
+    const t = String(label);
+    if (t === 'Holidays') router.push('/dashboard/leave-tracker?tab=holidays');
+    else router.push('/dashboard/leave-tracker');
+  };
+
   const [month, setMonth] = useState(ukMonthKey());
   const year = Number(month.slice(0, 4)) || new Date().getFullYear();
   const { role, isSuperAdmin } = useCurrentUser();
@@ -66,27 +82,31 @@ export default function LeaveTrackerPage() {
     queryKey: ['attendance-grid', month],
     queryFn: () => getAttendanceGrid(month),
     retry: false,
+    enabled: tab !== 'holidays',
   });
 
   const { data: balance, isLoading: balanceLoading } = useQuery({
     queryKey: ['leave-balance', year],
     queryFn: () => getLeaveBalance(year),
+    enabled: tab !== 'holidays',
   });
 
   const { data: attendance } = useQuery({
     queryKey: ['my-attendance', month],
     queryFn: () => getMyAttendance(month),
+    enabled: tab !== 'holidays',
   });
 
   const { data: leavesData, isLoading: leavesLoading } = useQuery({
     queryKey: ['my-leave-requests'],
     queryFn: getMyLeaveRequests,
+    enabled: tab !== 'holidays',
   });
 
   const { data: teamPendingData, isLoading: teamPendingLoading } = useQuery({
     queryKey: ['hr-pending-leaves'],
     queryFn: () => getHrLeaves({ status: 'pending' }),
-    enabled: isSuperAdmin,
+    enabled: isSuperAdmin && tab !== 'holidays',
   });
 
   const decideMutation = useMutation({
@@ -108,11 +128,30 @@ export default function LeaveTrackerPage() {
   const teamPending = teamPendingData?.data || [];
   const monthLabel = formatUkMonthYear(`${month}-01`);
 
+  if (tab === 'holidays') {
+    return (
+      <div className="page-shell">
+        <Toolbar
+          tabs={[...LEAVE_TRACKER_TABS]}
+          activeTab={activeModuleTab}
+          onTabChange={onModuleTabChange}
+        />
+        <StaffHolidaysView />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      <Toolbar
+        tabs={[...LEAVE_TRACKER_TABS]}
+        activeTab={activeModuleTab}
+        onTabChange={onModuleTabChange}
+      />
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <div className="text-[13px] text-ink-muted">My time</div>
+          <h1 className="page-title flex items-center gap-2">
             <CalendarCheck className="w-8 h-8" />
             Leave Tracker
           </h1>
@@ -122,7 +161,7 @@ export default function LeaveTrackerPage() {
           <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
           {isSuperAdmin ? (
             <Button asChild>
-              <Link href="/dashboard/mark-leave">Mark paid leave / LOP</Link>
+              <Link href="/dashboard/leave-approvals?tab=mark">Mark paid leave / LOP</Link>
             </Button>
           ) : null}
         </div>
@@ -386,5 +425,14 @@ export default function LeaveTrackerPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+
+export default function LeaveTrackerPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
+      <LeaveTrackerPageInner />
+    </Suspense>
   );
 }

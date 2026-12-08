@@ -280,7 +280,8 @@ export function TasksBoard({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{viewTitle[activeView] || 'Tasks'}</h1>
+          <div className="text-[13px] text-ink-muted">My workspace</div>
+          <h1 className="page-title">{viewTitle[activeView] || 'Tasks'}</h1>
           <p className="mt-1 text-muted-foreground">
             All tasks in one place — overdue shown in red. Click a row to view or edit.
           </p>

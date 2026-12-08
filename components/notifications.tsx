@@ -6,8 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Bell, X } from 'lucide-react';
 import { AlertsCenter, useAlertsBadgeCount, type AlertsTab } from '@/components/alerts/AlertsCenter';
+import { cn } from '@/lib/utils';
 
-export function Notifications() {
+type NotificationsProps = {
+  placement?: 'header' | 'sidebar';
+};
+
+export function Notifications({ placement = 'header' }: NotificationsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTab] = useState<AlertsTab>('notifications');
   const panelRef = useRef<HTMLDivElement>(null);
@@ -20,31 +25,57 @@ export function Notifications() {
         setIsOpen(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [isOpen]);
+
+  const isHeader = placement === 'header';
 
   return (
     <div className="relative" ref={panelRef}>
       <Button
-        variant="ghost"
+        variant={isHeader ? 'outline' : 'ghost'}
         size="sm"
         onClick={() => setIsOpen((o) => !o)}
-        className="relative"
+        className={cn(
+          'relative',
+          isHeader && 'h-10 min-w-10 gap-2 border-line-strong bg-white px-3 text-ink hover:bg-ground',
+        )}
         aria-label="Alerts and notifications"
+        aria-expanded={isOpen}
       >
-        <Bell className="w-4 h-4" />
+        <Bell className={cn(isHeader ? 'size-5' : 'size-4')} />
+        {isHeader ? <span className="hidden text-[14px] font-medium sm:inline">Alerts</span> : null}
         {badgeCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center">
+          <span
+            className={cn(
+              'absolute flex items-center justify-center rounded-full bg-[#A8201A] font-semibold text-white',
+              isHeader
+                ? '-right-1.5 -top-1.5 min-h-5 min-w-5 px-1.5 text-[11px]'
+                : '-right-1 -top-1 min-h-4 min-w-4 px-1 text-[10px]',
+            )}
+          >
             {badgeCount > 99 ? '99+' : badgeCount}
           </span>
         )}
       </Button>
 
       {isOpen && (
-        <Card className="absolute right-0 top-10 z-50 w-[26rem] max-h-[75vh] overflow-hidden flex flex-col shadow-xl">
-          <div className="p-3 border-b border-border flex items-center justify-between">
-            <h3 className="font-semibold text-sm">Alerts & Notifications</h3>
+        <Card
+          className={cn(
+            'absolute z-50 flex max-h-[75vh] w-[min(26rem,calc(100vw-1.5rem))] flex-col overflow-hidden shadow-xl',
+            isHeader ? 'right-0 top-12' : 'right-0 top-10',
+          )}
+        >
+          <div className="flex items-center justify-between border-b border-border p-3">
+            <h3 className="text-[15px] font-semibold text-ink">Alerts & Notifications</h3>
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
                 <Link href="/dashboard/alerts" onClick={() => setIsOpen(false)}>
@@ -52,7 +83,7 @@ export function Notifications() {
                 </Link>
               </Button>
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setIsOpen(false)}>
-                <X className="w-4 h-4" />
+                <X className="size-4" />
               </Button>
             </div>
           </div>

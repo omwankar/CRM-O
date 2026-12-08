@@ -10,6 +10,7 @@ export default function AlertsPage() {
     <div className="page-shell space-y-6">
       <div className="page-header">
         <div>
+          <div className="text-[13px] text-ink-muted">My workspace</div>
           <h1 className="page-title">Alerts & Notifications</h1>
           <p className="page-subtitle">
             Inbox notices and certification, membership, and insurance expiry reminders — same place as the bell.

@@ -62,7 +62,7 @@ export default function KbArticlePage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold">{article.title}</h1>
+            <h1 className="page-title">{article.title}</h1>
             {article.status === 'draft' ? <Badge variant="outline">Draft</Badge> : null}
           </div>
           {article.summary ? <p className="text-muted-foreground mt-1">{article.summary}</p> : null}

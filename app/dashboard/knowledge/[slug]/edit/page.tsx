@@ -67,7 +67,7 @@ export default function EditKbArticlePage() {
         <ArrowLeft className="w-4 h-4 mr-2" />
         Back
       </Button>
-      <h1 className="text-3xl font-bold">Edit article</h1>
+      <h1 className="page-title">Edit article</h1>
       <Card className="p-6">
         <KbArticleForm value={form} onChange={setForm} />
         <div className="mt-6 flex justify-end">

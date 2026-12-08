@@ -203,45 +203,70 @@ export default function ClockPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-3xl font-bold">Clock In/Out</h1>
-          <p className="text-muted-foreground">
+          <div className="text-[13px] text-ink-muted">My time</div>
+          <h1 className="page-title">Clock in/out</h1>
+          <p className="page-subtitle">
             Clock in and clock out are required each working day. All times are UK (Europe/London).
           </p>
         </div>
-        <Card className="px-4 py-2">
-          <p className="text-xs text-muted-foreground">UK time now</p>
-          <p className="text-sm font-semibold tabular-nums">{ukNowLabel || todayLabel}</p>
-        </Card>
+        <Button variant="secondary" asChild>
+          <a href="/dashboard/timesheet">View timesheet</a>
+        </Button>
       </div>
 
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-white p-6">
+        <div className="flex flex-col gap-1.5">
+          <span className={`inline-flex w-fit rounded-full px-2 py-[3px] text-[12px] font-medium ${openSession ? 'bg-[#E3F4EA] text-[#0B6B3F]' : 'bg-[#EEF0F3] text-[#3A404C]'}`}>
+            {openSession ? 'Clocked in' : 'Clocked out'}
+          </span>
+          <div className="font-display text-[30px] font-semibold text-ink">
+            {openSession ? `Working since ${formatSessionTime(openSession.clock_in)}` : 'You are clocked out'}
+          </div>
+          <div className="text-ink-2">UK time now · {ukNowLabel || todayLabel}</div>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          {!openSession ? (
+            <Button onClick={() => clockInMutation.mutate(undefined)} disabled={clockInMutation.isPending}>
+              {clockInMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Clock in
+            </Button>
+          ) : (
+            <Button onClick={() => clockOutMutation.mutate()} disabled={clockOutMutation.isPending}>
+              {clockOutMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Clock out
+            </Button>
+          )}
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card className="p-5">
+        <Card>
           <div className="flex items-center gap-3">
-            <Clock3 className="w-5 h-5 text-primary" />
+            <Clock3 className="w-5 h-5 text-brand" />
             <div>
-              <p className="text-sm text-muted-foreground">Total Hours</p>
-              <p className="text-2xl font-semibold">{totalHours.toFixed(2)}</p>
+              <p className="text-[13px] text-ink-muted">Total Hours</p>
+              <p className="font-display text-[26px] font-semibold">{totalHours.toFixed(2)}</p>
             </div>
           </div>
         </Card>
-        <Card className="p-5">
+        <Card>
           <div className="flex items-center gap-3">
-            <PlusCircle className="w-5 h-5 text-primary" />
+            <PlusCircle className="w-5 h-5 text-brand" />
             <div>
-              <p className="text-sm text-muted-foreground">Work Days</p>
-              <p className="text-2xl font-semibold">{workDays}</p>
+              <p className="text-[13px] text-ink-muted">Work Days</p>
+              <p className="font-display text-[26px] font-semibold">{workDays}</p>
             </div>
           </div>
         </Card>
-        <Card className="p-5">
+        <Card>
           <div className="flex items-center gap-3">
-            <MinusCircle className="w-5 h-5 text-primary" />
+            <MinusCircle className="w-5 h-5 text-brand" />
             <div>
-              <p className="text-sm text-muted-foreground">Missed Punches</p>
-              <p className="text-2xl font-semibold">{missedPunchCount}/5</p>
+              <p className="text-[13px] text-ink-muted">Missed Punches</p>
+              <p className="font-display text-[26px] font-semibold">{missedPunchCount}/5</p>
             </div>
           </div>
         </Card>

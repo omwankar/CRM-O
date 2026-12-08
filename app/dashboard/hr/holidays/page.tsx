@@ -52,10 +52,11 @@ export default function HrHolidaysPage() {
   const holidays = data?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <div className="text-[13px] text-ink-muted">People (HR)</div>
+          <h1 className="page-title flex items-center gap-2">
             <PartyPopper className="w-8 h-8" />
             Holidays
           </h1>

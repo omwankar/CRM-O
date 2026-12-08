@@ -102,11 +102,12 @@ export default function ProjectsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       {/* Page Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-[32px] font-medium text-foreground">Projects</h1>
+          <div className="text-[13px] text-ink-muted">Operations</div>
+          <h1 className="page-title">Projects</h1>
           <p className="text-[14px] leading-[1.7] text-muted-foreground">
             Internal initiatives only — process improvements, warehouse setup, and non-shipment work.
             Shipments live under{' '}

@@ -76,7 +76,7 @@ function NewInvoiceContent() {
         Back
       </Button>
       <div>
-        <h1 className="text-3xl font-bold text-foreground">New invoice</h1>
+        <h1 className="page-title">New invoice</h1>
         <p className="text-slate-400">
           {quotationId && quotation
             ? `Prefilled from quotation ${quotation.quotation_number} — review and edit before saving.`

@@ -64,7 +64,7 @@ function HrIndividualAttendancePageInner() {
 
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <h1 className="page-title flex items-center gap-2">
             <CalendarDays className="w-8 h-8" />
             Individual attendance
           </h1>

@@ -5,18 +5,20 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
-  'inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
+  'inline-flex w-fit items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-[3px] text-[12px] font-medium shrink-0 [&>svg]:size-3 [&>svg]:pointer-events-none overflow-hidden border border-transparent',
   {
     variants: {
       variant: {
-        default:
-          'border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90',
-        secondary:
-          'border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90',
-        destructive:
-          'border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
-        outline:
-          'text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+        default: 'bg-brand text-white',
+        secondary: 'bg-[#EEF0F3] text-[#3A404C]',
+        destructive: 'bg-[#FDECEA] text-[#A8201A]',
+        outline: 'border-line text-ink-2 bg-white',
+        amber: 'bg-[#FDF1DC] text-[#7A4A00]',
+        red: 'bg-[#FDECEA] text-[#A8201A]',
+        green: 'bg-[#E3F4EA] text-[#0B6B3F]',
+        blue: 'bg-[#E8EEFC] text-[#1A44B8]',
+        teal: 'bg-[#DDF3EF] text-[#0B5A50]',
+        gray: 'bg-[#EEF0F3] text-[#3A404C]',
       },
     },
     defaultVariants: {

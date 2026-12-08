@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,14 +32,39 @@ import {
 } from '@/types/enquiries';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatUkDate, formatUkDateTime } from '@/lib/date';
+import { Toolbar } from '@/components/crm';
+import { LeadsView } from '@/components/leads/LeadsView';
 
-export default function EnquiriesPage() {
+const ENQUIRY_MODULE_TABS = ['Enquiries', 'Leads'] as const;
+
+function EnquiriesPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab');
+
+  const activeModuleTab = tab === 'leads' ? 'Leads' : 'Enquiries';
+  const onModuleTabChange = (label: number | string) => {
+    const t = String(label);
+    if (t === 'Leads') router.push('/dashboard/enquiries?tab=leads');
+    else router.push('/dashboard/enquiries');
+  };
+
   const qc = useQueryClient();
   const { role, user } = useCurrentUser();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
-  const [stageFilter, setStageFilter] = useState('all');
+  const stageFromUrl = searchParams.get('stage');
+  const [stageFilter, setStageFilter] = useState(
+    stageFromUrl && ENQUIRY_STAGES_ORDER.includes(stageFromUrl as EnquiryStage) ? stageFromUrl : 'all',
+  );
+
+  useEffect(() => {
+    if (stageFromUrl && ENQUIRY_STAGES_ORDER.includes(stageFromUrl as EnquiryStage)) {
+      setStageFilter(stageFromUrl);
+    } else if (!stageFromUrl) {
+      setStageFilter('all');
+    }
+  }, [stageFromUrl]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['enquiries', stageFilter, debouncedSearch],
@@ -49,11 +74,13 @@ export default function EnquiriesPage() {
         search: debouncedSearch || undefined,
         limit: 100,
       }),
+    enabled: tab !== 'leads',
   });
 
   const { data: stats } = useQuery({
     queryKey: ['enquiry-stats'],
     queryFn: getEnquiryStats,
+    enabled: tab !== 'leads',
   });
 
   const invalidate = () => {
@@ -95,11 +122,30 @@ export default function EnquiriesPage() {
     }));
   }, [stats]);
 
+  if (tab === 'leads') {
+    return (
+      <div className="page-shell">
+        <Toolbar
+          tabs={[...ENQUIRY_MODULE_TABS]}
+          activeTab={activeModuleTab}
+          onTabChange={onModuleTabChange}
+        />
+        <LeadsView />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      <Toolbar
+        tabs={[...ENQUIRY_MODULE_TABS]}
+        activeTab={activeModuleTab}
+        onTabChange={onModuleTabChange}
+      />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Enquiries</h1>
+          <div className="text-[13px] text-ink-muted">Sales</div>
+          <h1 className="page-title">Enquiries</h1>
           <p className="text-muted-foreground mt-1">
             Capture customer requirements before vendor pricing or a committed quote.
           </p>
@@ -257,5 +303,14 @@ export default function EnquiriesPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+
+export default function EnquiriesPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
+      <EnquiriesPageInner />
+    </Suspense>
   );
 }

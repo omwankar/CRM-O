@@ -98,10 +98,11 @@ export default function QuotationsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Quotation tracker</h1>
+          <div className="text-[13px] text-ink-muted">Sales</div>
+          <h1 className="page-title">Quotation tracker</h1>
           <p className="text-muted-foreground">Vendor quotes, Clarusto pricing, and send status — created from Enquiries</p>
         </div>
         <Button onClick={() => router.push('/dashboard/enquiries')}>

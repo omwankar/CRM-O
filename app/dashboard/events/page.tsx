@@ -150,10 +150,11 @@ export default function EventManagerPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <div className="text-[13px] text-ink-muted">Resources</div>
+          <h1 className="page-title flex items-center gap-2">
             <CalendarDays className="w-8 h-8 text-blue-600" />
             Event Manager
           </h1>

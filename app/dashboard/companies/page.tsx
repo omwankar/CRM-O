@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,9 +24,23 @@ import {
   COMPANY_TYPES_ORDER,
   type CompanyType,
 } from '@/types/companies';
+import { Toolbar } from '@/components/crm';
+import { BuyersView } from '@/components/buyers/BuyersView';
 
-export default function CompaniesPage() {
+const COMPANY_MODULE_TABS = ['Companies', 'Buyers'] as const;
+
+function CompaniesPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab');
+
+  const activeModuleTab = tab === 'buyers' ? 'Buyers' : 'Companies';
+  const onModuleTabChange = (label: number | string) => {
+    const t = String(label);
+    if (t === 'Buyers') router.push('/dashboard/companies?tab=buyers');
+    else router.push('/dashboard/companies');
+  };
+
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [typeFilter, setTypeFilter] = useState('all');
@@ -39,20 +53,41 @@ export default function CompaniesPage() {
         search: debouncedSearch || undefined,
         limit: 50,
       }),
+    enabled: tab !== 'buyers',
   });
 
   const { data: stats } = useQuery({
     queryKey: ['company-stats'],
     queryFn: getCompanyStats,
+    enabled: tab !== 'buyers',
   });
 
   const rows = data?.data || [];
 
+  if (tab === 'buyers') {
+    return (
+      <div className="page-shell">
+        <Toolbar
+          tabs={[...COMPANY_MODULE_TABS]}
+          activeTab={activeModuleTab}
+          onTabChange={onModuleTabChange}
+        />
+        <BuyersView />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      <Toolbar
+        tabs={[...COMPANY_MODULE_TABS]}
+        activeTab={activeModuleTab}
+        onTabChange={onModuleTabChange}
+      />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Companies</h1>
+          <div className="text-[13px] text-ink-muted">Sales</div>
+          <h1 className="page-title">Companies</h1>
           <p className="text-muted-foreground mt-1">
             Org directory — link Buyers and Vendors when the same company wears both hats.
           </p>
@@ -142,5 +177,14 @@ export default function CompaniesPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+
+export default function CompaniesPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
+      <CompaniesPageInner />
+    </Suspense>
   );
 }

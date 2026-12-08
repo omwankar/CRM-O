@@ -49,10 +49,11 @@ export default function DocumentsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Documents</h1>
+          <div className="text-[13px] text-ink-muted">Compliance</div>
+          <h1 className="page-title">Documents</h1>
           <p className="text-muted-foreground">Manage document uploads and tracking</p>
         </div>
         <CanWrite>

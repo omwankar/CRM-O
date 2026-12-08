@@ -139,7 +139,8 @@ export default function CalendarPage() {
               <div className="p-2.5 bg-primary/10 rounded-lg">
                 <CalendarDays className="w-6 h-6 text-primary" />
               </div>
-              <h1 className="text-4xl font-bold tracking-tight">Calendar</h1>
+              <div className="text-[13px] text-ink-muted">My workspace</div>
+          <h1 className="page-title">Calendar</h1>
             </div>
             <p className="text-base text-muted-foreground">Manage holidays and scheduled meetings for your organization.</p>
           </div>

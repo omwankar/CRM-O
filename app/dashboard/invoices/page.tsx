@@ -32,10 +32,11 @@ export default function InvoicesPage() {
   const invoices = data?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <div className="text-[13px] text-ink-muted">Finance</div>
+          <h1 className="page-title flex items-center gap-2">
             <Receipt className="w-8 h-8" />
             Invoices
           </h1>

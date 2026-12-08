@@ -22,7 +22,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-3xl font-bold">Settings</h1>
+        <div className="text-[13px] text-ink-muted">Admin</div>
+          <h1 className="page-title">Settings</h1>
         <p className="text-muted-foreground">Manage your CRM configuration and preferences</p>
       </div>
 

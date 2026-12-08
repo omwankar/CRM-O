@@ -90,42 +90,43 @@ export default function OpportunitiesPage() {
   }, [rows]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Opportunities</h1>
-          <p className="text-muted-foreground mt-1">
+          <div className="text-[13px] text-ink-muted">Sales</div>
+          <h1 className="page-title">Opportunities</h1>
+          <p className="page-subtitle">
             Deal-level pipeline — one buyer can have many open opportunities.
           </p>
         </div>
         <Button asChild>
           <Link href="/dashboard/opportunities/new">
             <Plus className="w-4 h-4 mr-2" />
-            New opportunity
+            + New opportunity
           </Link>
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Total open deals</p>
-          <p className="text-2xl font-semibold">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-line bg-white px-[18px] py-4">
+          <p className="text-[13px] text-ink-muted">Total open deals</p>
+          <p className="font-display text-[26px] font-semibold">
             {(stats?.by_stage?.lead || 0) +
               (stats?.by_stage?.contacted || 0) +
               (stats?.by_stage?.proposal_sent || 0) +
               (stats?.by_stage?.negotiating || 0)}
           </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Open pipeline value</p>
-          <p className="text-2xl font-semibold tabular-nums">
+        </div>
+        <div className="rounded-xl border border-line bg-white px-[18px] py-4">
+          <p className="text-[13px] text-ink-muted">Open pipeline value</p>
+          <p className="font-display text-[26px] font-semibold tabular-nums">
             {(stats?.open_pipeline_value || 0).toLocaleString()}
           </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground">Won</p>
-          <p className="text-2xl font-semibold">{stats?.by_stage?.closed_won || 0}</p>
-        </Card>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-[18px] py-4">
+          <p className="text-[13px] text-ink-muted">Won</p>
+          <p className="font-display text-[26px] font-semibold">{stats?.by_stage?.closed_won || 0}</p>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
@@ -189,18 +190,18 @@ export default function OpportunitiesPage() {
           </p>
         </Card>
       ) : viewMode === 'kanban' ? (
-        <div className="flex gap-3 overflow-x-auto pb-4">
+        <div className="flex gap-3.5 overflow-x-auto pb-4">
           {OPPORTUNITY_STAGES_ORDER.map((stage) => (
-            <div key={stage} className="w-72 shrink-0 rounded-xl border bg-muted/20 p-3">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm font-semibold">{OPPORTUNITY_STAGE_LABELS[stage]}</p>
-                <span className="text-xs text-muted-foreground">{byStage[stage]?.length || 0}</span>
+            <div key={stage} className="w-[210px] shrink-0 rounded-xl bg-[#EDEFF3] p-3">
+              <div className="mb-2.5 flex items-center justify-between px-1">
+                <p className="text-[14px] font-semibold text-ink">{OPPORTUNITY_STAGE_LABELS[stage]}</p>
+                <span className="text-[13px] text-ink-muted">· {byStage[stage]?.length || 0}</span>
               </div>
-              <div className="space-y-2 min-h-[120px]">
+              <div className="min-h-[120px] space-y-2.5">
                 {(byStage[stage] || []).map((opp) => (
                   <Card
                     key={opp.id}
-                    className="p-3 cursor-pointer hover:shadow-sm"
+                    className="cursor-pointer gap-1.5 rounded-[10px] p-3.5 hover:border-[#B9C3D6]"
                     onClick={() => router.push(`/dashboard/opportunities/${opp.id}`)}
                   >
                     <p className="font-medium text-sm line-clamp-2">{opp.title}</p>

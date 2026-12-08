@@ -100,12 +100,13 @@ export default function InsurancePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
 
       {/* HEADER */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Insurance</h1>
+          <div className="text-[13px] text-ink-muted">Compliance</div>
+          <h1 className="page-title">Insurance</h1>
           <p className="text-muted-foreground">
             {isAdmin
               ? 'Manage insurance policies'

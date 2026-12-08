@@ -125,7 +125,7 @@ export default function ProjectEditPage() {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-[32px] font-medium text-foreground">Edit Project</h1>
+          <h1 className="page-title">Edit Project</h1>
           <p className="text-[14px] text-muted-foreground">
             {project?.project_id}
           </p>

@@ -73,7 +73,8 @@ export default function PunchRequestsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Punch requests</h1>
+          <div className="text-[13px] text-ink-muted">My time</div>
+          <h1 className="page-title">Punch requests</h1>
           <p className="text-sm text-muted-foreground">Approve or reject time corrections.</p>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
