@@ -1,10 +1,10 @@
-/* Beat CRM Tailwind so the HTML cream board stays readable and solid. */
+/* Keep pipeline readable against shared CRM Tailwind styles. */
 
 html:has(.ops-standalone),
 html:has(.ops-standalone) body {
-  background: #fff8dc !important;
+  background: #f3f5fa !important;
   background-image: none !important;
-  color: #1f1a10;
+  color: #14171f;
 }
 
 .ops-standalone,
@@ -17,14 +17,14 @@ html:has(.ops-standalone) body {
 .ops h2,
 .ops h3,
 .ops h4 {
-  font-family: var(--f-ui) !important;
+  font-family: var(--f-display), var(--f-ui) !important;
   color: var(--fg) !important;
   line-height: 1.3 !important;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .ops .toolbar h2 {
-  font-size: 18px !important;
+  font-size: 20px !important;
   font-weight: 700 !important;
 }
 
@@ -37,12 +37,12 @@ html:has(.ops-standalone) body {
 }
 
 .ops .col-h h3 {
-  font-size: 13px !important;
+  font-size: 14px !important;
   font-weight: 700 !important;
 }
 
 .ops .sec-h h3 {
-  font-size: 14px !important;
+  font-size: 15px !important;
   font-weight: 700 !important;
 }
 
@@ -107,9 +107,9 @@ html:has(.ops-standalone) body {
 }
 
 .ops .chip[aria-pressed='true'] {
-  background: var(--fg) !important;
-  border-color: var(--fg) !important;
-  color: var(--bg) !important;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
 }
 
 .ops .wk,
@@ -131,33 +131,38 @@ html:has(.ops-standalone) body {
 }
 
 .ops .wk.shelf.live {
-  background: #e7f4ec !important;
-  border-color: #17663d !important;
+  background: linear-gradient(135deg, #e3f4ea, #fff) !important;
+  border-color: #7ec9a0 !important;
 }
 
 .ops .wk.shelf.all {
-  background: #e8eef8 !important;
-  border-color: #1e3f8c !important;
+  background: linear-gradient(135deg, #e8eefc, #fff) !important;
+  border-color: #c5d4f7 !important;
 }
 
 .ops .wk.shelf.revised {
-  background: #fff3d6 !important;
-  border-color: #c9a227 !important;
+  background: linear-gradient(135deg, #fdf1dc, #fff) !important;
+  border-color: #f2d39a !important;
 }
 
 .ops .wk.shelf.sent {
-  background: #ede4f5 !important;
-  border-color: #5e2a8c !important;
+  background: linear-gradient(135deg, #e8eefc, #fff) !important;
+  border-color: #c5d4f7 !important;
 }
 
 .ops .wk.shelf.closed {
-  background: #f8e4e4 !important;
-  border-color: #b42318 !important;
+  background: linear-gradient(135deg, #fdecea, #fff) !important;
+  border-color: #f0c4c0 !important;
+}
+
+.ops .wk.shelf.ship {
+  background: linear-gradient(135deg, #ddf3ef, #fff) !important;
+  border-color: #a9ded4 !important;
 }
 
 .ops .col {
   background: var(--sunk) !important;
-  border: 1px solid var(--line-soft) !important;
+  border: 1px solid var(--line) !important;
 }
 
 .ops .search,
@@ -175,8 +180,8 @@ html:has(.ops-standalone) body {
 }
 
 .ops .mbody .field.autofill {
-  background: #FFF1B8 !important;
-  border-color: #D9B23C !important;
+  background: #fdf1dc !important;
+  border-color: #f2d39a !important;
 }
 
 .ops .search:focus,
@@ -207,9 +212,20 @@ html:has(.ops-standalone) body {
   color: var(--crit) !important;
 }
 
-.ops .pill.acc {
+.ops .pill.acc,
+.ops .pill.sent {
   background: var(--accent-soft) !important;
   color: var(--accent) !important;
+}
+
+.ops .pill.rev {
+  background: var(--warn-soft) !important;
+  color: var(--warn) !important;
+}
+
+.ops .pill.ship {
+  background: var(--teal-soft) !important;
+  color: var(--teal) !important;
 }
 
 .ops .tchip {
@@ -264,22 +280,22 @@ html:has(.ops-standalone) body {
   background: var(--surface) !important;
   color: var(--fg) !important;
   border-left: 1px solid var(--line) !important;
-  box-shadow: -12px 0 40px rgba(60, 45, 10, 0.12);
+  box-shadow: -12px 0 40px rgba(20, 23, 31, 0.12);
 }
 
 html:has(.ops-standalone) [data-slot='sheet-overlay'] {
-  background: rgba(30, 24, 10, 0.42) !important;
+  background: rgba(17, 24, 39, 0.45) !important;
 }
 
 html:has(.ops-standalone) [data-slot='sheet-content'].ops {
   background: var(--surface, #fff) !important;
-  color: var(--fg, #1f1a10) !important;
+  color: var(--fg, #14171f) !important;
 }
 
 html:has(.ops-standalone) [data-slot='dialog-content'].ops {
   background: var(--surface, #fff) !important;
-  color: var(--fg, #1f1a10) !important;
-  border-color: var(--line, #e8d9a8) !important;
+  color: var(--fg, #14171f) !important;
+  border-color: var(--line, #e3e6eb) !important;
 }
 
 .ops .hint {

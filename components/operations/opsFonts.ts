@@ -1,6 +1,10 @@
-import { IBM_Plex_Mono, Instrument_Sans } from 'next/font/google';
+import { IBM_Plex_Mono } from 'next/font/google';
 
-const sans = Instrument_Sans({ subsets: ['latin'], variable: '--font-ops-sans' });
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-ops-mono' });
+/** Keep tabular mono for IDs/amounts; UI fonts come from CRM Inter / Space Grotesk. */
+const mono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-ops-mono',
+});
 
-export const opsFontClass = `${sans.variable} ${mono.variable}`;
+export const opsFontClass = mono.variable;

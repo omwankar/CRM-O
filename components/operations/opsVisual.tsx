@@ -71,11 +71,11 @@ export function ageParts(createdAt: string) {
 
 export function personHue(name: string) {
   const lower = name.toLowerCase();
-  if (lower.includes('padma')) return '#5E2A8F';
-  if (lower.includes('vikram')) return '#943010';
-  if (lower.includes('amal')) return '#0B6047';
-  if (lower.includes('manju')) return '#0A5468';
-  return '#1E4C9E';
+  if (lower.includes('padma')) return '#1D4ED8';
+  if (lower.includes('vikram')) return '#A8201A';
+  if (lower.includes('amal')) return '#0B6B3F';
+  if (lower.includes('manju')) return '#0F6B5F';
+  return '#1A44B8';
 }
 
 export function initial(name: string) {

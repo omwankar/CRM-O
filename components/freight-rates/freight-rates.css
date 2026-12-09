@@ -1,0 +1,344 @@
+.frates {
+  --fr-bg: #f3f5fa;
+  --fr-card: #ffffff;
+  --fr-ink: #14171f;
+  --fr-mut: #5b6270;
+  --fr-line: #e3e6eb;
+  --fr-pri: #1d4ed8;
+  --fr-ok: #0b6b3f;
+  --fr-okbg: #e3f4ea;
+  --fr-warn: #7a4a00;
+  --fr-warnbg: #fdf1dc;
+  --fr-bad: #a8201a;
+  --fr-badbg: #fdecea;
+  --fr-hi: #e3f4ea;
+  --fr-head: #eef0f3;
+  --fr-teal: #0f6b5f;
+  color: var(--fr-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.frates * {
+  box-sizing: border-box;
+}
+
+.frates-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.frates-logo {
+  font-family: var(--font-space-grotesk), Inter, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.frates-nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--fr-head);
+  border: 1px solid var(--fr-line);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.frates-nav button {
+  background: transparent;
+  border: 0;
+  color: var(--fr-mut);
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.frates-nav button.on {
+  background: var(--fr-card);
+  color: var(--fr-ink);
+  box-shadow: 0 1px 2px rgba(20, 23, 31, 0.06);
+}
+
+.frates .card {
+  background: var(--fr-card);
+  border: 1px solid var(--fr-line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(20, 23, 31, 0.04);
+}
+
+.frates .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.frates .stat {
+  background: linear-gradient(135deg, #e8eefc, #fff);
+  border: 1px solid #c5d4f7;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.frates .stat.ok {
+  background: linear-gradient(135deg, #e3f4ea, #fff);
+  border-color: #7ec9a0;
+}
+
+.frates .stat.warn {
+  background: linear-gradient(135deg, #fdf1dc, #fff);
+  border-color: #f2d39a;
+}
+
+.frates .stat.bad {
+  background: linear-gradient(135deg, #fdecea, #fff);
+  border-color: #f0c4c0;
+}
+
+.frates .stat b {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.frates .stat span {
+  color: var(--fr-mut);
+  font-size: 13px;
+}
+
+.frates h2 {
+  font-family: var(--font-space-grotesk), Inter, sans-serif;
+  font-size: 20px;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+
+.frates h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.frates .btn {
+  background: var(--fr-pri);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  min-height: 40px;
+}
+
+.frates .btn.sec {
+  background: var(--fr-card);
+  color: var(--fr-ink);
+  border: 1px solid var(--fr-line);
+}
+
+.frates .btn.sm {
+  padding: 4px 10px;
+  font-size: 13px;
+  min-height: 32px;
+}
+
+.frates .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.frates input,
+.frates select,
+.frates textarea {
+  font: inherit;
+  color: var(--fr-ink);
+  background: var(--fr-card);
+  border: 1px solid var(--fr-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  width: 100%;
+  min-height: 40px;
+}
+
+.frates textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.frates label {
+  display: block;
+  font-size: 12px;
+  color: var(--fr-mut);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.frates .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.frates .bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.frates .bar > * {
+  flex: 1;
+  min-width: 130px;
+}
+
+.frates .bar > .wide {
+  flex: 3;
+  min-width: 200px;
+}
+
+.frates .tw {
+  overflow-x: auto;
+}
+
+.frates table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.frates th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fr-mut);
+  background: var(--fr-head);
+  padding: 9px 10px;
+}
+
+.frates td {
+  padding: 10px;
+  border-top: 1px solid var(--fr-line);
+  vertical-align: top;
+}
+
+.frates tr.top td {
+  background: var(--fr-hi);
+}
+
+.frates .pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.frates .Active {
+  background: var(--fr-okbg);
+  color: var(--fr-ok);
+}
+
+.frates .Expiring {
+  background: var(--fr-warnbg);
+  color: var(--fr-warn);
+}
+
+.frates .Expired {
+  background: var(--fr-badbg);
+  color: var(--fr-bad);
+}
+
+.frates .av {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+}
+
+.frates .split {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .frates .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.frates .mut {
+  color: var(--fr-mut);
+}
+
+.frates .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.frates .empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--fr-mut);
+}
+
+.frates .best {
+  border-top: 4px solid var(--fr-teal);
+}
+
+.frates .chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  background: #e8eefc;
+  border-left: 3px solid var(--fr-pri);
+}
+
+.frates .mod-tile {
+  cursor: pointer;
+  border-top: 5px solid var(--fr-pri);
+  padding: 24px;
+  margin: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.frates .mod-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(29, 78, 216, 0.1);
+}
+
+.frates .mod-tile.air {
+  border-top-color: #0f6b5f;
+}
+
+.frates .drop {
+  border: 2px dashed var(--fr-pri);
+  border-radius: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.frates .err {
+  color: var(--fr-bad);
+  font-weight: 600;
+}

@@ -68,6 +68,7 @@ function getMenuSections(role?: string, pendingCount?: number, showPipeline?: bo
       label: 'Operations',
       items: [
         ...(showPipeline ? [{ label: 'Pipeline', href: '/operations', newTab: true }] : []),
+        { label: 'Freight Rates', href: '/dashboard/freight-rates' },
         { label: 'Jobs / Shipments', href: '/dashboard/jobs' },
         { label: 'Projects', href: '/dashboard/projects' },
         { label: 'Vendors', href: '/dashboard/vendors' },
@@ -161,7 +162,7 @@ export function Sidebar() {
     const dept = searchParams?.get('dept') || 'sales';
     const map: Record<string, string[]> = {
       sales: ['Enquiries', 'Companies', 'Contacts', 'Credit status', 'Activities', 'Tasks', 'Vendors', 'Quotations', 'Opportunities', 'Documents', 'Reports'],
-      ops: ['Pipeline', 'Jobs / Shipments', 'Vendors', 'Partners', 'Insurance', 'Alerts & notifications', 'Documents'],
+      ops: ['Pipeline', 'Freight Rates', 'Jobs / Shipments', 'Vendors', 'Partners', 'Insurance', 'Alerts & notifications', 'Documents'],
       finance: ['Credit status', 'Invoices', 'Activities', 'Vendors'],
       hr: ['Employees', 'Documents', 'Users', 'Clock in/out', 'Timesheet', 'Punch requests', 'My leave', 'Leave approvals', 'Holidays', 'Attendance', 'Reports', 'Appreciation'],
       compliance: ['Certifications', 'Memberships', 'Insurance', 'Alerts & notifications', 'Documents', 'Users', 'Settings', 'Knowledge base', 'Announcements'],
