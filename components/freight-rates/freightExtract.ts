@@ -112,19 +112,16 @@ const PORT_COUNTRY: Record<string, string> = {
   tianjin: 'China',
   'tianjin xingang': 'China',
   xingang: 'China',
-  shekou: 'China',
   xiamen: 'China',
   dalian: 'China',
   guangzhou: 'China',
   nansha: 'China',
   hongkong: 'Hong Kong',
   'hong kong': 'Hong Kong',
-  nansha: 'China',
   felixstowe: 'United Kingdom',
   'london gateway': 'United Kingdom',
   southampton: 'United Kingdom',
   london: 'United Kingdom',
-  'london gateway': 'United Kingdom',
   liverpool: 'United Kingdom',
   felixstove: 'United Kingdom',
   mumbai: 'India',
@@ -139,9 +136,6 @@ const PORT_COUNTRY: Record<string, string> = {
   lehavre: 'France',
   'le havre': 'France',
   singapore: 'Singapore',
-  chennai: 'India',
-  mundra: 'Mundra' === 'Mundra' ? 'India' : 'India',
-  'nhava sheva': 'India',
   jebelali: 'United Arab Emirates',
   'jebel ali': 'United Arab Emirates',
   jeddah: 'Saudi Arabia',
@@ -168,7 +162,6 @@ const AIRPORT_COUNTRY: Record<string, string> = {
   LGW: 'United Kingdom',
   HKG: 'Hong Kong',
   LHR: 'United Kingdom',
-  LGW: 'United Kingdom',
   MAN: 'United Kingdom',
   STN: 'United Kingdom',
   BHX: 'United Kingdom',
@@ -1449,7 +1442,7 @@ function parseAirDensityTable(t: string): AirExtractRow[] {
       if (parts.length >= 2) {
         const routePart = line.toUpperCase().match(/[A-Z]{3}(?:\s*[-–/]\s*\(?[A-Z]{3}\)?){1,4}/)?.[0] || '';
         const routeList = routePart.match(/[A-Z]{3}/g) || [];
-        if (routeList.length >= 2) {
+        if (routeList.length >= 2 && routeList[0] && routeList[routeList.length - 1]) {
           ol = routeList[0];
           dl = routeList[routeList.length - 1];
         }
