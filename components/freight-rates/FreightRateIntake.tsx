@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ocrFreightImages } from '@/components/freight-rates/freightExtract';
 
 type Props = {
   kind: 'ocean' | 'air';
@@ -10,7 +9,7 @@ type Props = {
   onText: (v: string) => void;
   busy: boolean;
   status: string;
-  onExtractText: (text: string) => void | Promise<void>;
+  onExtract: (input: { text: string; images: File[] }) => void | Promise<void>;
   onClear: () => void;
   active?: boolean;
 };
@@ -58,19 +57,24 @@ function tableGrid(table: HTMLTableElement) {
   return grid;
 }
 
-function clipboardImages(data: DataTransfer | null) {
-  const files = [...(data?.files || [])].filter((f) => f.type.startsWith('image/'));
-  if (files.length) return files;
-  return [...(data?.items || [])]
-    .filter((item) => item.type.startsWith('image/'))
-    .map((item) => item.getAsFile())
-    .filter((file): file is File => Boolean(file));
+function isImageFile(file: File) {
+  if (file.type.startsWith('image/')) return true;
+  if (file.type && file.type !== 'application/octet-stream') return false;
+  return !file.name || /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name) || file.name === 'image.png';
 }
 
-export function FreightRateIntake({ kind, text, onText, busy, status, onExtractText, onClear, active = true }: Props) {
+function clipboardImages(data: DataTransfer | null) {
+  const files = [...(data?.files || [])].filter(isImageFile);
+  if (files.length) return files;
+  return [...(data?.items || [])]
+    .filter((item) => item.kind === 'file' && (item.type.startsWith('image/') || !item.type))
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file != null && isImageFile(file));
+}
+
+export function FreightRateIntake({ kind, text, onText, busy, status, onExtract, onClear, active = true }: Props) {
   const [shots, setShots] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
-  const [reading, setReading] = useState(false);
   const [localStatus, setLocalStatus] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -81,7 +85,7 @@ export function FreightRateIntake({ kind, text, onText, busy, status, onExtractT
   }, [shots]);
 
   const addFiles = (files: File[]) => {
-    const images = files.filter((f) => f.type.startsWith('image/'));
+    const images = files.filter(isImageFile);
     if (!images.length) return;
     setShots((prev) => [...prev, ...images].slice(0, 8));
     setLocalStatus(`${images.length} screenshot${images.length > 1 ? 's' : ''} added.`);
@@ -108,38 +112,25 @@ export function FreightRateIntake({ kind, text, onText, busy, status, onExtractT
   }, [active, onText, text]);
 
   const run = async () => {
-    if (reading || busy) return;
-    let source = text.trim();
-    if (shots.length) {
-      setReading(true);
-      try {
-        const ocr = await ocrFreightImages(shots, setLocalStatus);
-        source = [source, ocr].filter(Boolean).join('\n\n');
-        if (ocr.trim()) onText(source);
-        if (!ocr.trim() && !text.trim()) {
-          toast.error('Could not read text from that screenshot. Try a clearer image or paste the email text.');
-          return;
-        }
-      } catch {
-        toast.error('Screenshot reading failed. Paste the email text instead.');
-        return;
-      } finally {
-        setReading(false);
-        setLocalStatus('');
-      }
-    }
-    if (!source) {
+    if (busy) return;
+    const source = text.trim();
+    if (!source && !shots.length) {
       toast.error(kind === 'air' ? 'Paste air rate text or a screenshot first.' : 'Paste rate text or a screenshot first.');
       return;
     }
-    await onExtractText(source);
+    setLocalStatus(shots.length ? 'Reading screenshots…' : 'Reading rates…');
+    try {
+      await onExtract({ text: source, images: shots });
+    } finally {
+      setLocalStatus('');
+    }
   };
 
   return (
     <div className="card intake">
       <h3>{kind === 'air' ? 'Add air rates from email' : 'Add rates from email'}</h3>
       <p className="mut" style={{ margin: '0 0 8px' }}>
-        Paste the rate email or a table, or paste / upload a screenshot. We read it and fill the rates for review.
+        Paste the rate email or a table, or paste / upload a screenshot. The rate reader fills the rates for review.
       </p>
       <textarea
         value={text}
@@ -162,7 +153,7 @@ export function FreightRateIntake({ kind, text, onText, busy, status, onExtractT
       >
         <b>Paste a screenshot here</b>
         <p className="mut" style={{ margin: '4px 0 0' }}>
-          Ctrl/Cmd+V, drop an image, or click to upload. Works for {kind === 'air' ? 'air' : 'ocean'} rate sheets.
+          Ctrl/Cmd+V, drop an image, or click to upload. Works for ocean and air rate sheets.
         </p>
         <input
           ref={inputRef}
@@ -194,8 +185,8 @@ export function FreightRateIntake({ kind, text, onText, busy, status, onExtractT
       ) : null}
       {(localStatus || status) && <p className="mut">{localStatus || status}</p>}
       <div className="row" style={{ marginTop: 8 }}>
-        <button type="button" className="btn" onClick={run} disabled={busy || reading}>
-          {reading || busy ? 'Extracting…' : 'Extract & auto fill'}
+        <button type="button" className="btn" onClick={run} disabled={busy}>
+          {busy ? 'Extracting…' : 'Extract & auto fill'}
         </button>
         <button
           type="button"

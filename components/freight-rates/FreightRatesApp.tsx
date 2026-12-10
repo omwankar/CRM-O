@@ -38,8 +38,7 @@ import {
 import { FreightRateIntake } from '@/components/freight-rates/FreightRateIntake';
 import {
   airRowsToPayload,
-  extractAirRates,
-  extractOceanRates,
+  extractFreightWithLlm,
   oceanRowsToPayload,
   type AirExtractResult,
   type AirExtractRow,
@@ -474,28 +473,35 @@ export function FreightRatesApp() {
     received_at: todayIso(),
   });
 
-  const applyOceanExtract = (source: string) => {
-    const result = extractOceanRates(source, agents);
+  const showOceanResult = (result: OceanExtractResult) => {
     if (!result.found) {
-      toast.error('Could not find rates in that text. Include ports, container size and the rate amount.');
+      toast.error('No freight rates were found in that text or screenshot.');
       return;
     }
-    if (result.kind === 'single' && result.rows.length <= 1 && (result.single.rate != null || result.rows[0]?.rate) && (result.single.pol || result.rows[0]?.pol) && (result.single.pod || result.rows[0]?.pod)) {
+    setMod('ocean');
+    if (result.rows.length === 1 && result.rows[0]?.pol && result.rows[0]?.pod) {
+      const row = result.rows[0];
       setDraft({
         ...blankOcean(),
-        ...result.single,
-        pol: result.rows[0]?.pol || result.single.pol || '',
-        pod: result.rows[0]?.pod || result.single.pod || '',
-        origin_country: result.rows[0]?.origin_country || result.single.origin_country || result.origin_country || '',
-        dest_country: result.rows[0]?.dest_country || result.single.dest_country || result.dest_country || '',
-        container: result.rows[0]?.container || result.single.container || '40HQ',
-        rate: result.rows[0]?.rate ?? result.single.rate,
-        carrier: result.rows[0]?.carrier || result.single.carrier || '',
-        valid_from: result.rows[0]?.valid_from || result.valid_from,
-        valid_to: result.rows[0]?.valid_to || result.single.valid_to || result.valid_to,
-        remarks: result.rows[0]?.remarks || result.single.remarks || '',
-        currency: result.rows[0]?.currency || result.single.currency || 'USD',
-        agent_name: result.agent_name || result.single.agent_name || '',
+        pol: row.pol || '',
+        pod: row.pod || '',
+        origin_country: row.origin_country || result.origin_country || '',
+        dest_country: row.dest_country || result.dest_country || '',
+        container: row.container || '40HQ',
+        rate: row.rate,
+        carrier: row.carrier || '',
+        valid_from: row.valid_from || result.valid_from,
+        valid_to: row.valid_to || result.valid_to,
+        remarks: row.remarks || result.remarks || '',
+        currency: row.currency || 'USD',
+        agent_name: result.agent_name || '',
+        mode: row.mode,
+        unit: row.unit,
+        transit_time: row.transit_time || '',
+        free_time: row.free_time || '',
+        etd: row.etd || '',
+        via: row.via || '',
+        region: row.region || '',
       });
       setOceanTab('form');
       toast.success('Form pre-filled from the rate details');
@@ -506,15 +512,33 @@ export function FreightRatesApp() {
     toast.success(`Found ${result.rows.length} rate line${result.rows.length === 1 ? '' : 's'}. Review and save.`);
   };
 
-  const applyAirExtract = (source: string) => {
-    const result = extractAirRates(source, agents);
+  const showAirResult = (result: AirExtractResult) => {
     if (!result.found) {
-      toast.error('Could not find air rates. Include airport codes and weight-break amounts.');
+      toast.error('No freight rates were found in that text or screenshot.');
       return;
     }
+    setMod('air');
     setAirBulk({ ...result, nag: result.agent_name });
     setAirTab('abulk');
     toast.success(`Found ${result.rows.length} air rate${result.rows.length === 1 ? '' : 's'}. Review and save.`);
+  };
+
+  const applyOceanExtract = async (input: { text: string; images: File[] }) => {
+    const extracted = await extractFreightWithLlm('ocean', input.text, input.images);
+    if (extracted.kind === 'air') {
+      showAirResult(extracted.result as AirExtractResult);
+      return;
+    }
+    showOceanResult(extracted.result as OceanExtractResult);
+  };
+
+  const applyAirExtract = async (input: { text: string; images: File[] }) => {
+    const extracted = await extractFreightWithLlm('air', input.text, input.images);
+    if (extracted.kind === 'ocean') {
+      showOceanResult(extracted.result as OceanExtractResult);
+      return;
+    }
+    showAirResult(extracted.result as AirExtractResult);
   };
 
   const oceanIntake = (active: boolean) => (
@@ -525,11 +549,13 @@ export function FreightRatesApp() {
       busy={extractBusy}
       status={extractStatus}
       active={active}
-      onExtractText={(src) => {
+      onExtract={async (input) => {
         setExtractBusy(true);
         setExtractStatus('Extracting ocean rates…');
         try {
-          applyOceanExtract(src);
+          await applyOceanExtract(input);
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : 'Could not read those rates.');
         } finally {
           setExtractBusy(false);
           setExtractStatus('');
@@ -550,11 +576,13 @@ export function FreightRatesApp() {
       busy={extractBusy}
       status={extractStatus}
       active={active}
-      onExtractText={(src) => {
+      onExtract={async (input) => {
         setExtractBusy(true);
         setExtractStatus('Extracting air rates…');
         try {
-          applyAirExtract(src);
+          await applyAirExtract(input);
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : 'Could not read those rates.');
         } finally {
           setExtractBusy(false);
           setExtractStatus('');

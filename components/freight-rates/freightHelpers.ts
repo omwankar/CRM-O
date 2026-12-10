@@ -228,37 +228,6 @@ export function buildAirLanes(
     .sort((a, b) => b.rows.length - a.rows.length || `${a.ol}${a.dl}`.localeCompare(`${b.ol}${b.dl}`));
 }
 
-/** Lightweight text extract for ocean emails (no AI). */
-export function extractOceanFromText(t: string) {
-  const d: Partial<OceanFreightRate> = {
-    mode: 'FCL',
-    unit: 'Container',
-    currency: 'USD',
-    route_type: 'Port to Port',
-    container: '40HQ',
-    valid_from: todayIso(),
-  };
-  let m: RegExpMatchArray | null;
-  if ((m = t.match(/from\s+([A-Za-z ]+?)\s+to\s+([A-Za-z ]+?)(?=[,.\n;]|\s+\d|\s+(20|40|45)|$)/i))) {
-    d.pol = m[1].trim();
-    d.pod = m[2].trim();
-  } else if ((m = t.match(/([A-Za-z]+)\s*(?:to|-|→)\s*([A-Za-z]+)/))) {
-    d.pol = m[1];
-    d.pod = m[2];
-  }
-  if ((m = t.match(/\b(20|40|45)\s*(GP|HQ|HC|DC)\b/i))) d.container = m[1] + m[2].toUpperCase();
-  if ((m = t.match(/\b(USD|EUR|GBP)\b/i))) d.currency = m[1].toUpperCase();
-  const nums = [...t.matchAll(/(?:USD|EUR|GBP|\$)\s*([\d,]{3,6})|\b([\d,]{3,6})\s*(?:USD|EUR|GBP)/gi)];
-  if (nums[0]) d.rate = Number((nums[0][1] || nums[0][2]).replace(/,/g, ''));
-  if ((m = t.match(/(\d+)\s*[-–]\s*(\d+)\s*days/i))) d.transit_time = `${m[1]}–${m[2]} days`;
-  if ((m = t.match(/(\d+)\s*days?\s*free|free\s*time\s*:?\s*(\d+)/i))) d.free_time = String(Number(m[1] || m[2]));
-  if ((m = t.match(/(?:valid|validity)[^\d]{0,15}(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i))) {
-    const x = new Date(`${m[1]} UTC`);
-    if (!Number.isNaN(x.getTime())) d.valid_to = x.toISOString().slice(0, 10);
-  }
-  return d;
-}
-
 export function parseCsv(txt: string) {
   const out: string[][] = [];
   let row: string[] = [];
