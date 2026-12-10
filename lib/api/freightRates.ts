@@ -72,6 +72,10 @@ export async function createFreightAgent(data: Partial<FreightAgent> & { name: s
   return apiRequest('/freight-rates/agents', { method: 'POST', body: JSON.stringify(data) });
 }
 
+export async function updateFreightAgent(id: string, data: Partial<FreightAgent>) {
+  return apiRequest(`/freight-rates/agents/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+}
+
 export async function deleteFreightAgent(id: string) {
   return apiRequest(`/freight-rates/agents/${id}`, { method: 'DELETE' });
 }

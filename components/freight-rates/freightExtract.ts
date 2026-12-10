@@ -1762,3 +1762,112 @@ export function airRowsToPayload(
       received_at: todayIso(),
     }));
 }
+
+export async function ocrFreightImages(files: Blob[], onProgress?: (msg: string) => void): Promise<string> {
+  const { createWorker } = await import('tesseract.js');
+  const worker = await createWorker('eng');
+  const parts: string[] = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      onProgress?.(`Reading screenshot ${i + 1} of ${files.length}…`);
+      const prepared = await prepareOcrImage(files[i]);
+      const candidates: string[] = [];
+      const readImage = async (image: Blob) => {
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6' as import('tesseract.js').PSM,
+          preserve_interword_spaces: '1',
+        });
+        const result = await worker.recognize(image, {}, { text: true, tsv: true });
+        if (result.data?.text) candidates.push(result.data.text);
+        if (result.data?.tsv) candidates.push(tableTextFromTsv(result.data.tsv));
+      };
+      await readImage(prepared);
+      const firstFound = candidates.some((text) => extractOceanRates(text).rows.length || extractAirRates(text).rows.length);
+      if (!firstFound) await readImage(files[i]);
+      const ranked = candidates
+        .map((text) => text.trim())
+        .filter(Boolean)
+        .map((text) => ({
+          text,
+          score:
+            extractOceanRates(text).rows.length * 4 +
+            extractAirRates(text).rows.length * 4 +
+            Math.min(text.length, 2000) / 2000,
+        }))
+        .sort((a, b) => b.score - a.score);
+      const best = ranked[0];
+      if (best?.text) parts.push(best.text);
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return parts.join('\n\n');
+}
+
+async function prepareOcrImage(file: Blob): Promise<Blob> {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = bmp.width < 1800 ? Math.min(4, Math.max(2, 1800 / Math.max(bmp.width, 1))) : 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    const dark = sum / (data.length / 4) < 120;
+    for (let i = 0; i < data.length; i += 4) {
+      let g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (dark) g = 255 - g;
+      g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128));
+      data[i] = data[i + 1] = data[i + 2] = g;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    bmp.close();
+    return blob || file;
+  } catch {
+    return file;
+  }
+}
+
+function tableTextFromTsv(tsv: string) {
+  const words = tsv
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split('\t'))
+    .filter((cols) => cols.length >= 12 && cols[0] === '5' && cols[11]?.trim())
+    .map((cols) => ({
+      text: cols[11].trim(),
+      left: Number(cols[6]),
+      top: Number(cols[7]),
+      width: Number(cols[8]),
+      height: Number(cols[9]),
+    }));
+  if (!words.length) return '';
+  words.sort((a, b) => a.top - b.top || a.left - b.left);
+  const lines: Array<typeof words> = [];
+  for (const word of words) {
+    const mid = word.top + word.height / 2;
+    const line = lines.find((item) => Math.abs(item[0].top + item[0].height / 2 - mid) < Math.max(10, word.height * 0.7));
+    if (line) line.push(word);
+    else lines.push([word]);
+  }
+  return lines
+    .map((line) => {
+      line.sort((a, b) => a.left - b.left);
+      let out = line[0].text;
+      for (let i = 1; i < line.length; i++) {
+        const gap = line[i].left - (line[i - 1].left + line[i - 1].width);
+        out += `${gap > Math.max(16, line[i].height * 1.15) ? '\t' : ' '}${line[i].text}`;
+      }
+      return out;
+    })
+    .join('\n');
+}

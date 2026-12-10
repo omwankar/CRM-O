@@ -343,6 +343,38 @@
   font-weight: 600;
 }
 
+.frates .shot-drop {
+  margin-top: 12px;
+  padding: 14px;
+  border: 2px dashed var(--fr-pri);
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+  background: #f8faff;
+}
+
+.frates .shot-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.frates .shot-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 120px;
+}
+
+.frates .shot-thumb img {
+  width: 120px;
+  height: 80px;
+  object-fit: cover;
+  border: 1px solid var(--fr-line);
+  border-radius: 8px;
+}
+
 .frates .intake table input,
 .frates .card table input,
 .frates .card table select {

@@ -13,6 +13,8 @@ import {
   getFreightRates,
   importAirRates,
   importOceanRates,
+  updateAirRate,
+  updateFreightAgent,
   updateOceanRate,
   type AirFreightRate,
   type FreightAgent,
@@ -48,6 +50,17 @@ import {
 type Module = null | 'ocean' | 'air';
 type OceanTab = 'dashboard' | 'register' | 'compare' | 'agents' | 'imports' | 'form' | 'bulk';
 type AirTab = 'adash' | 'areg' | 'agents' | 'aform' | 'abulk';
+
+function dateOnly(value?: string | null) {
+  if (!value) return '';
+  const raw = String(value);
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw.slice(0, 10);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 function Avatar({ name }: { name: string }) {
   return (
@@ -119,6 +132,7 @@ export function FreightRatesApp() {
   const [impFrom, setImpFrom] = useState(todayIso());
   const [impTo, setImpTo] = useState(new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));
   const [newAgent, setNewAgent] = useState({ name: '', country: '', contact_person: '', email: '', phone: '' });
+  const [editingAgent, setEditingAgent] = useState<FreightAgent | null>(null);
   const [aq, setAq] = useState('');
   const [aAg, setAAg] = useState('');
   const [aAl, setAAl] = useState('');
@@ -196,10 +210,11 @@ export function FreightRatesApp() {
         throw new Error('Fill agent, airports, countries and validity');
       }
       if (!Object.values(payload.breaks).some((v) => v != null)) throw new Error('Enter at least one weight-break rate');
+      if (airDraft.id) return updateAirRate(airDraft.id, payload);
       return createAirRate(payload);
     },
     onSuccess: () => {
-      toast.success('Air rate saved');
+      toast.success(airDraft?.id ? 'Air rate updated' : 'Air rate saved');
       setAirDraft(null);
       setAirTab('areg');
       invalidate();
@@ -827,6 +842,7 @@ export function FreightRatesApp() {
                           <th>Carrier</th>
                           <th>Valid to</th>
                           <th>Status</th>
+                          <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -851,6 +867,54 @@ export function FreightRatesApp() {
                             <td>
                               <span className={`pill ${r.stt}`}>{r.stt}</span>
                             </td>
+                            <td>
+                              {ocean
+                                .filter(
+                                  (x) =>
+                                    x.pol === l.pol &&
+                                    x.pod === l.pod &&
+                                    x.agent_name === r.n &&
+                                    (x.mode || 'FCL') === lm &&
+                                    (showExp || rateStatus(x.valid_from, x.valid_to) !== 'Expired'),
+                                )
+                                .map((x) => (
+                                  <div key={x.id} className="row" style={{ gap: 6, marginBottom: 4 }}>
+                                    <span className="mut">
+                                      {x.container} {money(x.rate)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="btn sec sm"
+                                      onClick={() => {
+                                        setDraft({
+                                          ...x,
+                                          valid_from: dateOnly(x.valid_from),
+                                          valid_to: dateOnly(x.valid_to),
+                                        });
+                                        setOceanTab('form');
+                                      }}
+                                    >
+                                      Update
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn sec sm"
+                                      onClick={async () => {
+                                        if (!confirm('Delete this rate?')) return;
+                                        try {
+                                          await deleteOceanRate(x.id);
+                                          toast.success('Deleted');
+                                          invalidate();
+                                        } catch (e) {
+                                          toast.error((e as Error).message);
+                                        }
+                                      }}
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
+                                ))}
+                            </td>
                           </tr>
                         ))}
                         <tr style={{ fontWeight: 700 }}>
@@ -873,7 +937,7 @@ export function FreightRatesApp() {
                               </td>
                             );
                           })}
-                          <td /><td /><td />
+                          <td /><td /><td /><td />
                         </tr>
                       </tbody>
                     </table>
@@ -974,11 +1038,15 @@ export function FreightRatesApp() {
                             type="button"
                             className="btn sec sm"
                             onClick={() => {
-                              setDraft({ ...x });
+                              setDraft({
+                                ...x,
+                                valid_from: dateOnly(x.valid_from),
+                                valid_to: dateOnly(x.valid_to),
+                              });
                               setOceanTab('form');
                             }}
                           >
-                            Edit
+                            Update
                           </button>{' '}
                           <button
                             type="button"
@@ -1146,6 +1214,13 @@ export function FreightRatesApp() {
                     <button
                       type="button"
                       className="btn sec sm"
+                      onClick={() => setEditingAgent({ ...a })}
+                    >
+                      Update
+                    </button>{' '}
+                    <button
+                      type="button"
+                      className="btn sec sm"
                       onClick={async () => {
                         if (!confirm(`Delete agent ${a.name}?`)) return;
                         try {
@@ -1166,6 +1241,61 @@ export function FreightRatesApp() {
           </table>
         </div>
       </div>
+      {editingAgent ? (
+        <div className="card">
+          <h3>Update agent</h3>
+          <div className="grid">
+            {(
+              [
+                ['name', 'Agent name'],
+                ['country', 'Country'],
+                ['contact_person', 'Contact person'],
+                ['email', 'Email'],
+                ['phone', 'Phone'],
+              ] as const
+            ).map(([k, label]) => (
+              <div key={k}>
+                <label>{label}</label>
+                <input
+                  value={editingAgent[k] || ''}
+                  onChange={(e) => setEditingAgent({ ...editingAgent, [k]: e.target.value })}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="row" style={{ marginTop: 12 }}>
+            <button type="button" className="btn sec" onClick={() => setEditingAgent(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={async () => {
+                if (!editingAgent.name.trim()) {
+                  toast.error('Agent name is required');
+                  return;
+                }
+                try {
+                  await updateFreightAgent(editingAgent.id, {
+                    name: editingAgent.name,
+                    country: editingAgent.country,
+                    contact_person: editingAgent.contact_person,
+                    email: editingAgent.email,
+                    phone: editingAgent.phone,
+                  });
+                  toast.success('Agent updated');
+                  setEditingAgent(null);
+                  invalidate();
+                } catch (e) {
+                  toast.error((e as Error).message);
+                }
+              }}
+            >
+              Save update
+            </button>
+          </p>
+        </div>
+      ) : null}
       <div className="card">
         <h3>Add agent</h3>
         <div className="grid">
@@ -1418,7 +1548,7 @@ export function FreightRatesApp() {
               Cancel
             </button>
             <button type="button" className="btn" onClick={() => saveOceanMut.mutate()} disabled={saveOceanMut.isPending}>
-              Save rate
+              {d.id ? 'Save update' : 'Save rate'}
             </button>
           </p>
         </div>
@@ -1623,6 +1753,20 @@ export function FreightRatesApp() {
                           <button
                             type="button"
                             className="btn sec sm"
+                            onClick={() => {
+                              setAirDraft({
+                                ...r,
+                                valid_from: dateOnly(r.valid_from),
+                                valid_to: dateOnly(r.valid_to),
+                              });
+                              setAirTab('aform');
+                            }}
+                          >
+                            Update
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="btn sec sm"
                             onClick={async () => {
                               if (!confirm('Delete this air rate?')) return;
                               try {
@@ -1656,7 +1800,7 @@ export function FreightRatesApp() {
     const set = (k: string, v: unknown) => setAirDraft({ ...d, [k]: v } as Partial<AirFreightRate>);
     return (
       <div className="card">
-        <h2>New air rate</h2>
+        <h2>{d.id ? 'Update air rate' : 'New air rate'}</h2>
         <div className="grid">
           <div>
             <label>Agent *</label>
@@ -1736,7 +1880,7 @@ export function FreightRatesApp() {
             Cancel
           </button>
           <button type="button" className="btn" onClick={() => saveAirMut.mutate()} disabled={saveAirMut.isPending}>
-            Save air rate
+            {d.id ? 'Save update' : 'Save air rate'}
           </button>
         </p>
       </div>
