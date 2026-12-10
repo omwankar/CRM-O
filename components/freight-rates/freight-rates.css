@@ -342,3 +342,11 @@
   color: var(--fr-bad);
   font-weight: 600;
 }
+
+.frates .intake table input,
+.frates .card table input,
+.frates .card table select {
+  min-width: 72px;
+  min-height: 34px;
+  padding: 4px 6px;
+}

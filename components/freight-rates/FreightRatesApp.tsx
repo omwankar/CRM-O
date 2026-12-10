@@ -11,6 +11,7 @@ import {
   deleteFreightAgent,
   deleteOceanRate,
   getFreightRates,
+  importAirRates,
   importOceanRates,
   updateOceanRate,
   type AirFreightRate,
@@ -24,7 +25,7 @@ import {
   avatarInitials,
   buildAirLanes,
   buildOceanLanes,
-  extractOceanFromText,
+  ctKey,
   fmtDate,
   matchText,
   money,
@@ -32,10 +33,21 @@ import {
   rateStatus,
   todayIso,
 } from '@/components/freight-rates/freightHelpers';
+import { FreightRateIntake } from '@/components/freight-rates/FreightRateIntake';
+import {
+  airRowsToPayload,
+  extractAirRates,
+  extractOceanRates,
+  oceanRowsToPayload,
+  type AirExtractResult,
+  type AirExtractRow,
+  type OceanExtractResult,
+  type OceanExtractRow,
+} from '@/components/freight-rates/freightExtract';
 
 type Module = null | 'ocean' | 'air';
-type OceanTab = 'dashboard' | 'register' | 'compare' | 'agents' | 'imports' | 'form';
-type AirTab = 'adash' | 'areg' | 'agents' | 'aform';
+type OceanTab = 'dashboard' | 'register' | 'compare' | 'agents' | 'imports' | 'form' | 'bulk';
+type AirTab = 'adash' | 'areg' | 'agents' | 'aform' | 'abulk';
 
 function Avatar({ name }: { name: string }) {
   return (
@@ -89,9 +101,16 @@ export function FreightRatesApp() {
   const [fOc, setFOc] = useState('');
   const [fCr, setFCr] = useState('');
   const [cmp, setCmp] = useState({ pol: '', pod: '', ct: '' });
+  const [bestOceanQ, setBestOceanQ] = useState('');
+  const [bestAirQ, setBestAirQ] = useState('');
   const [draft, setDraft] = useState<Partial<OceanFreightRate> | null>(null);
   const [airDraft, setAirDraft] = useState<Partial<AirFreightRate> | null>(null);
   const [emailTxt, setEmailTxt] = useState('');
+  const [airTxt, setAirTxt] = useState('');
+  const [extractBusy, setExtractBusy] = useState(false);
+  const [extractStatus, setExtractStatus] = useState('');
+  const [oceanBulk, setOceanBulk] = useState<(OceanExtractResult & { nag: string }) | null>(null);
+  const [airBulk, setAirBulk] = useState<(AirExtractResult & { nag: string }) | null>(null);
   const [impTxt, setImpTxt] = useState('');
   const [impAg, setImpAg] = useState('');
   const [impNag, setImpNag] = useState('');
@@ -193,6 +212,77 @@ export function FreightRatesApp() {
     onSuccess: () => {
       toast.success('Agent added');
       setNewAgent({ name: '', country: '', contact_person: '', email: '', phone: '' });
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const saveOceanBulkMut = useMutation({
+    mutationFn: async () => {
+      if (!oceanBulk) throw new Error('No extracted rates');
+      const name = oceanBulk.nag.trim() || oceanBulk.agent_name;
+      if (!name) throw new Error('Choose an agent or type a new agent name');
+      if (!oceanBulk.valid_to) throw new Error('Set validity to');
+      const rates = oceanRowsToPayload(oceanBulk.rows, {
+        agent_name: name,
+        origin_country: oceanBulk.origin_country,
+        dest_country: oceanBulk.dest_country,
+        valid_from: oceanBulk.valid_from,
+        valid_to: oceanBulk.valid_to,
+        remarks: oceanBulk.remarks,
+        pols: oceanBulk.pols,
+        split: oceanBulk.split,
+      });
+      if (!rates.length) throw new Error('Each rate needs POL, POD, container and amount');
+      return importOceanRates({
+        rates,
+        agent: {
+          name,
+          country: oceanBulk.agent_country || oceanBulk.origin_country,
+          contact_person: oceanBulk.agent_contact,
+          email: oceanBulk.agent_email,
+          phone: oceanBulk.agent_phone,
+        },
+      });
+    },
+    onSuccess: (res: { count?: number }) => {
+      toast.success(`Saved ${res.count || 0} ocean rates`);
+      setOceanBulk(null);
+      setEmailTxt('');
+      setOceanTab('register');
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const saveAirBulkMut = useMutation({
+    mutationFn: async () => {
+      if (!airBulk) throw new Error('No extracted air rates');
+      const name = airBulk.nag.trim() || airBulk.agent_name;
+      if (!name) throw new Error('Choose an agent or type a new agent name');
+      if (!airBulk.valid_to) throw new Error('Set validity to');
+      const rates = airRowsToPayload(airBulk.rows, {
+        agent_name: name,
+        valid_from: airBulk.valid_from,
+        valid_to: airBulk.valid_to,
+      }).filter((r) => Object.values(r.breaks || {}).some((v) => v != null));
+      if (!rates.length) throw new Error('Each air rate needs airports and at least one weight-break rate');
+      return importAirRates({
+        rates,
+        agent: {
+          name,
+          country: airBulk.agent_country,
+          contact_person: airBulk.agent_contact,
+          email: airBulk.agent_email,
+          phone: airBulk.agent_phone,
+        },
+      });
+    },
+    onSuccess: (res: { count?: number }) => {
+      toast.success(`Saved ${res.count || 0} air rates`);
+      setAirBulk(null);
+      setAirTxt('');
+      setAirTab('areg');
       invalidate();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -369,6 +459,99 @@ export function FreightRatesApp() {
     received_at: todayIso(),
   });
 
+  const applyOceanExtract = (source: string) => {
+    const result = extractOceanRates(source, agents);
+    if (!result.found) {
+      toast.error('Could not find rates in that text. Include ports, container size and the rate amount.');
+      return;
+    }
+    if (result.kind === 'single' && result.rows.length <= 1 && (result.single.rate != null || result.rows[0]?.rate) && (result.single.pol || result.rows[0]?.pol) && (result.single.pod || result.rows[0]?.pod)) {
+      setDraft({
+        ...blankOcean(),
+        ...result.single,
+        pol: result.rows[0]?.pol || result.single.pol || '',
+        pod: result.rows[0]?.pod || result.single.pod || '',
+        origin_country: result.rows[0]?.origin_country || result.single.origin_country || result.origin_country || '',
+        dest_country: result.rows[0]?.dest_country || result.single.dest_country || result.dest_country || '',
+        container: result.rows[0]?.container || result.single.container || '40HQ',
+        rate: result.rows[0]?.rate ?? result.single.rate,
+        carrier: result.rows[0]?.carrier || result.single.carrier || '',
+        valid_from: result.rows[0]?.valid_from || result.valid_from,
+        valid_to: result.rows[0]?.valid_to || result.single.valid_to || result.valid_to,
+        remarks: result.rows[0]?.remarks || result.single.remarks || '',
+        currency: result.rows[0]?.currency || result.single.currency || 'USD',
+        agent_name: result.agent_name || result.single.agent_name || '',
+      });
+      setOceanTab('form');
+      toast.success('Form pre-filled from the rate details');
+      return;
+    }
+    setOceanBulk({ ...result, nag: result.agent_name });
+    setOceanTab('bulk');
+    toast.success(`Found ${result.rows.length} rate line${result.rows.length === 1 ? '' : 's'}. Review and save.`);
+  };
+
+  const applyAirExtract = (source: string) => {
+    const result = extractAirRates(source, agents);
+    if (!result.found) {
+      toast.error('Could not find air rates. Include airport codes and weight-break amounts.');
+      return;
+    }
+    setAirBulk({ ...result, nag: result.agent_name });
+    setAirTab('abulk');
+    toast.success(`Found ${result.rows.length} air rate${result.rows.length === 1 ? '' : 's'}. Review and save.`);
+  };
+
+  const oceanIntake = (active: boolean) => (
+    <FreightRateIntake
+      kind="ocean"
+      text={emailTxt}
+      onText={setEmailTxt}
+      busy={extractBusy}
+      status={extractStatus}
+      active={active}
+      onExtractText={(src) => {
+        setExtractBusy(true);
+        setExtractStatus('Extracting ocean rates…');
+        try {
+          applyOceanExtract(src);
+        } finally {
+          setExtractBusy(false);
+          setExtractStatus('');
+        }
+      }}
+      onClear={() => {
+        setEmailTxt('');
+        setExtractStatus('');
+      }}
+    />
+  );
+
+  const airIntake = (active: boolean) => (
+    <FreightRateIntake
+      kind="air"
+      text={airTxt}
+      onText={setAirTxt}
+      busy={extractBusy}
+      status={extractStatus}
+      active={active}
+      onExtractText={(src) => {
+        setExtractBusy(true);
+        setExtractStatus('Extracting air rates…');
+        try {
+          applyAirExtract(src);
+        } finally {
+          setExtractBusy(false);
+          setExtractStatus('');
+        }
+      }}
+      onClear={() => {
+        setAirTxt('');
+        setExtractStatus('');
+      }}
+    />
+  );
+
   const renderHome = () => {
     const oa = ocean.filter((x) => rateStatus(x.valid_from, x.valid_to) !== 'Expired').length;
     const oe = ocean.filter((x) => rateStatus(x.valid_from, x.valid_to) === 'Expiring').length;
@@ -444,7 +627,11 @@ export function FreightRatesApp() {
 
   const renderBestOcean = () => {
     const { cols, lanes } = buildOceanLanes(ocean, 'FCL');
-    const top = lanes.slice(0, 8);
+    const needle = bestOceanQ.trim().toLowerCase();
+    const matched = needle
+      ? lanes.filter((lane) => `${lane.pol} ${lane.pod} ${lane.oc} ${lane.dc}`.toLowerCase().includes(needle))
+      : lanes;
+    const top = needle ? matched : matched.slice(0, 8);
     const exp = ocean.filter((x) => rateStatus(x.valid_from, x.valid_to) === 'Expiring');
     return (
       <>
@@ -469,6 +656,13 @@ export function FreightRatesApp() {
               lowest active FCL rate per lane
             </span>
           </h2>
+          <input
+            value={bestOceanQ}
+            onChange={(e) => setBestOceanQ(e.target.value)}
+            placeholder="Search a place, POL or POD"
+            aria-label="Search best ocean rates by place"
+            style={{ marginBottom: 10 }}
+          />
           {top.length ? (
             <div className="tw">
               <table>
@@ -531,7 +725,7 @@ export function FreightRatesApp() {
               </table>
             </div>
           ) : (
-            <div className="empty">No active FCL rates yet.</div>
+            <div className="empty">{needle ? 'No active rates for that place.' : 'No active FCL rates yet.'}</div>
           )}
         </div>
       </>
@@ -821,7 +1015,7 @@ export function FreightRatesApp() {
   const renderCompare = () => {
     const pols = [...new Set(ocean.map((x) => `${x.pol}|${x.origin_country}`))];
     const pods = [...new Set(ocean.map((x) => `${x.pod}|${x.dest_country}`))];
-    const cts = [...new Set(ocean.map((x) => x.container))];
+    const cts = [...new Set(ocean.map((x) => ctKey(x.container)).filter(Boolean))];
     const cur = {
       pol: cmp.pol || pols[0] || '',
       pod: cmp.pod || pods[0] || '',
@@ -830,7 +1024,13 @@ export function FreightRatesApp() {
     const [pl] = cur.pol.split('|');
     const [pd] = cur.pod.split('|');
     const list = ocean
-      .filter((x) => x.pol === pl && x.pod === pd && x.container === cur.ct && rateStatus(x.valid_from, x.valid_to) !== 'Expired')
+      .filter(
+        (x) =>
+          x.pol === pl &&
+          x.pod === pd &&
+          ctKey(x.container) === ctKey(cur.ct) &&
+          rateStatus(x.valid_from, x.valid_to) !== 'Expired',
+      )
       .sort((a, b) => Number(a.rate) - Number(b.rate));
 
     return (
@@ -1120,12 +1320,17 @@ export function FreightRatesApp() {
           <div className="grid">
             <div>
               <label>Agent *</label>
-              <select value={d.agent_name || ''} onChange={(e) => set('agent_name', e.target.value)}>
-                <option value="">Select agent</option>
+              <input
+                list="fr-agents"
+                value={d.agent_name || ''}
+                onChange={(e) => set('agent_name', e.target.value)}
+                placeholder="Select or type agent name"
+              />
+              <datalist id="fr-agents">
                 {agents.map((a) => (
-                  <option key={a.id}>{a.name}</option>
+                  <option key={a.id} value={a.name} />
                 ))}
-              </select>
+              </datalist>
             </div>
             <div>
               <label>Route type</label>
@@ -1217,35 +1422,17 @@ export function FreightRatesApp() {
             </button>
           </p>
         </div>
-        <div className="card">
-          <h3>Add rates from email</h3>
-          <p className="mut" style={{ margin: '0 0 8px' }}>
-            Paste rate details to pre-fill the form (text extract — no screenshot AI).
-          </p>
-          <textarea value={emailTxt} onChange={(e) => setEmailTxt(e.target.value)} placeholder="e.g. Shanghai to Felixstowe 40HQ USD 2700…" />
-          <div className="row" style={{ marginTop: 8 }}>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                const extracted = extractOceanFromText(emailTxt);
-                setDraft({ ...blankOcean(), ...d, ...extracted });
-                toast.success('Form pre-filled from text');
-              }}
-            >
-              Extract & auto fill
-            </button>
-            <button type="button" className="btn sec" onClick={() => setEmailTxt('')}>
-              Clear
-            </button>
-          </div>
-        </div>
+        {oceanIntake(true)}
       </div>
     );
   };
 
   const renderAirBest = () => {
-    const lanes = buildAirLanes(air).slice(0, 8);
+    const needle = bestAirQ.trim().toLowerCase();
+    const matched = buildAirLanes(air).filter((lane) =>
+      needle ? `${lane.ol} ${lane.dl} ${lane.oc} ${lane.dc}`.toLowerCase().includes(needle) : true,
+    );
+    const lanes = needle ? matched : matched.slice(0, 8);
     return (
       <div className="card best">
         <h2>
@@ -1254,6 +1441,13 @@ export function FreightRatesApp() {
             lowest active USD/kg per lane
           </span>
         </h2>
+        <input
+          value={bestAirQ}
+          onChange={(e) => setBestAirQ(e.target.value)}
+          placeholder="Search an airport or place"
+          aria-label="Search best air rates by place"
+          style={{ marginBottom: 10 }}
+        />
         {lanes.length ? (
           <div className="tw">
             <table>
@@ -1315,7 +1509,7 @@ export function FreightRatesApp() {
             </table>
           </div>
         ) : (
-          <div className="empty">No active air rates yet.</div>
+          <div className="empty">{needle ? 'No active air rates for that place.' : 'No active air rates yet.'}</div>
         )}
       </div>
     );
@@ -1466,12 +1660,17 @@ export function FreightRatesApp() {
         <div className="grid">
           <div>
             <label>Agent *</label>
-            <select value={d.agent_name || ''} onChange={(e) => set('agent_name', e.target.value)}>
-              <option value="">Select agent</option>
+            <input
+              list="fr-air-agents"
+              value={d.agent_name || ''}
+              onChange={(e) => set('agent_name', e.target.value)}
+              placeholder="Select or type agent name"
+            />
+            <datalist id="fr-air-agents">
               {agents.map((a) => (
-                <option key={a.id}>{a.name}</option>
+                <option key={a.id} value={a.name} />
               ))}
-            </select>
+            </datalist>
           </div>
           {(
             [
@@ -1544,6 +1743,300 @@ export function FreightRatesApp() {
     );
   };
 
+  const renderOceanBulk = () => {
+    if (!oceanBulk) return <div className="card empty">No extracted rates to review.</div>;
+    const setRow = (i: number, patch: Partial<OceanExtractRow>) =>
+      setOceanBulk({ ...oceanBulk, rows: oceanBulk.rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)) });
+    return (
+      <div className="card">
+        <h2>Review extracted rates</h2>
+        <p className="mut">Found {oceanBulk.rows.length} rate line{oceanBulk.rows.length === 1 ? '' : 's'}. Check everything, then save.</p>
+        <div className="grid">
+          <div>
+            <label>Agent</label>
+            <input
+              list="fr-bulk-agents"
+              value={oceanBulk.agent_name}
+              onChange={(e) => setOceanBulk({ ...oceanBulk, agent_name: e.target.value, nag: e.target.value })}
+              placeholder="Select or type agent name"
+            />
+            <datalist id="fr-bulk-agents">
+              {agents.map((a) => (
+                <option key={a.id} value={a.name} />
+              ))}
+            </datalist>
+          </div>
+          <div>
+            <label>…or new agent name</label>
+            <input value={oceanBulk.nag} onChange={(e) => setOceanBulk({ ...oceanBulk, nag: e.target.value })} />
+          </div>
+          <div>
+            <label>Origin country</label>
+            <input value={oceanBulk.origin_country} onChange={(e) => setOceanBulk({ ...oceanBulk, origin_country: e.target.value })} />
+          </div>
+          <div>
+            <label>Destination country</label>
+            <input value={oceanBulk.dest_country} onChange={(e) => setOceanBulk({ ...oceanBulk, dest_country: e.target.value })} />
+          </div>
+          <div>
+            <label>Validity from</label>
+            <input type="date" value={oceanBulk.valid_from} onChange={(e) => setOceanBulk({ ...oceanBulk, valid_from: e.target.value })} />
+          </div>
+          <div>
+            <label>Validity to *</label>
+            <input type="date" value={oceanBulk.valid_to} onChange={(e) => setOceanBulk({ ...oceanBulk, valid_to: e.target.value })} />
+          </div>
+        </div>
+        <h3 style={{ marginTop: 16 }}>Agent details</h3>
+        <div className="grid">
+          <div>
+            <label>Country</label>
+            <input value={oceanBulk.agent_country} onChange={(e) => setOceanBulk({ ...oceanBulk, agent_country: e.target.value })} />
+          </div>
+          <div>
+            <label>Contact person</label>
+            <input value={oceanBulk.agent_contact} onChange={(e) => setOceanBulk({ ...oceanBulk, agent_contact: e.target.value })} />
+          </div>
+          <div>
+            <label>Email</label>
+            <input value={oceanBulk.agent_email} onChange={(e) => setOceanBulk({ ...oceanBulk, agent_email: e.target.value })} />
+          </div>
+          <div>
+            <label>Phone</label>
+            <input value={oceanBulk.agent_phone} onChange={(e) => setOceanBulk({ ...oceanBulk, agent_phone: e.target.value })} />
+          </div>
+        </div>
+        {oceanBulk.pols.length > 1 ? (
+          <p>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: 'var(--fr-ink)' }}>
+              <input
+                type="checkbox"
+                style={{ width: 'auto', minHeight: 0 }}
+                checked={oceanBulk.split}
+                onChange={(e) => setOceanBulk({ ...oceanBulk, split: e.target.checked })}
+              />
+              Create a separate rate for each POL ({oceanBulk.pols.join(', ')})
+            </label>
+          </p>
+        ) : null}
+        <div className="tw" style={{ marginTop: 12 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>POL</th>
+                <th>POD</th>
+                <th>Container</th>
+                <th>Rate</th>
+                <th>Carrier</th>
+                <th>Mode</th>
+                <th>Valid from</th>
+                <th>Valid to</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {oceanBulk.rows.map((r, i) => (
+                <tr key={`${r.pol}-${r.pod}-${i}`}>
+                  <td>
+                    <input value={r.pol} onChange={(e) => setRow(i, { pol: e.target.value })} />
+                  </td>
+                  <td>
+                    <input value={r.pod} onChange={(e) => setRow(i, { pod: e.target.value })} />
+                  </td>
+                  <td>
+                    <input value={r.container} onChange={(e) => setRow(i, { container: e.target.value })} />
+                  </td>
+                  <td>
+                    <input type="number" value={r.rate} onChange={(e) => setRow(i, { rate: Number(e.target.value) })} />
+                  </td>
+                  <td>
+                    <input value={r.carrier} onChange={(e) => setRow(i, { carrier: e.target.value })} />
+                  </td>
+                  <td>
+                    <select value={r.mode} onChange={(e) => setRow(i, { mode: e.target.value as 'FCL' | 'LCL', unit: e.target.value === 'LCL' ? 'RT' : 'Container' })}>
+                      <option>FCL</option>
+                      <option>LCL</option>
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      type="date"
+                      value={r.valid_from || oceanBulk.valid_from}
+                      onChange={(e) => setRow(i, { valid_from: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="date"
+                      value={r.valid_to || oceanBulk.valid_to}
+                      onChange={(e) => setRow(i, { valid_to: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn sec sm"
+                      onClick={() => setOceanBulk({ ...oceanBulk, rows: oceanBulk.rows.filter((_, idx) => idx !== i) })}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="row" style={{ marginTop: 12 }}>
+          <button type="button" className="btn sec" onClick={() => { setOceanBulk(null); setOceanTab('dashboard'); }}>
+            Cancel
+          </button>
+          <button type="button" className="btn" onClick={() => saveOceanBulkMut.mutate()} disabled={saveOceanBulkMut.isPending}>
+            Save {oceanBulk.rows.length} rates
+          </button>
+        </p>
+      </div>
+    );
+  };
+
+  const renderAirBulk = () => {
+    if (!airBulk) return <div className="card empty">No extracted air rates to review.</div>;
+    const setRow = (i: number, patch: Partial<AirExtractRow>) =>
+      setAirBulk({ ...airBulk, rows: airBulk.rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)) });
+    return (
+      <div className="card">
+        <h2>Review extracted air rates</h2>
+        <p className="mut">Found {airBulk.rows.length} rate line{airBulk.rows.length === 1 ? '' : 's'}. Check everything, then save.</p>
+        <div className="grid">
+          <div>
+            <label>Agent</label>
+            <input
+              list="fr-air-bulk-agents"
+              value={airBulk.agent_name}
+              onChange={(e) => setAirBulk({ ...airBulk, agent_name: e.target.value, nag: e.target.value })}
+              placeholder="Select or type agent name"
+            />
+            <datalist id="fr-air-bulk-agents">
+              {agents.map((a) => (
+                <option key={a.id} value={a.name} />
+              ))}
+            </datalist>
+          </div>
+          <div>
+            <label>…or new agent name</label>
+            <input value={airBulk.nag} onChange={(e) => setAirBulk({ ...airBulk, nag: e.target.value })} />
+          </div>
+          <div>
+            <label>Validity from</label>
+            <input type="date" value={airBulk.valid_from} onChange={(e) => setAirBulk({ ...airBulk, valid_from: e.target.value })} />
+          </div>
+          <div>
+            <label>Validity to *</label>
+            <input type="date" value={airBulk.valid_to} onChange={(e) => setAirBulk({ ...airBulk, valid_to: e.target.value })} />
+          </div>
+        </div>
+        <h3 style={{ marginTop: 16 }}>Agent details</h3>
+        <div className="grid">
+          <div>
+            <label>Country</label>
+            <input value={airBulk.agent_country} onChange={(e) => setAirBulk({ ...airBulk, agent_country: e.target.value })} />
+          </div>
+          <div>
+            <label>Contact person</label>
+            <input value={airBulk.agent_contact} onChange={(e) => setAirBulk({ ...airBulk, agent_contact: e.target.value })} />
+          </div>
+          <div>
+            <label>Email</label>
+            <input value={airBulk.agent_email} onChange={(e) => setAirBulk({ ...airBulk, agent_email: e.target.value })} />
+          </div>
+          <div>
+            <label>Phone</label>
+            <input value={airBulk.agent_phone} onChange={(e) => setAirBulk({ ...airBulk, agent_phone: e.target.value })} />
+          </div>
+        </div>
+        <div className="tw" style={{ marginTop: 12 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>From</th>
+                <th>To</th>
+                <th>Airline</th>
+                <th>Min</th>
+                {WEIGHT_BREAKS.map(([k, t]) => (
+                  <th key={k}>{t}</th>
+                ))}
+                <th>FSC</th>
+                <th>Notes</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {airBulk.rows.map((r, i) => (
+                <tr key={`${r.origin_airport}-${r.dest_airport}-${i}`}>
+                  <td>
+                    <input value={r.origin_airport} onChange={(e) => setRow(i, { origin_airport: e.target.value.toUpperCase() })} />
+                  </td>
+                  <td>
+                    <input value={r.dest_airport} onChange={(e) => setRow(i, { dest_airport: e.target.value.toUpperCase() })} />
+                  </td>
+                  <td>
+                    <input value={r.airline} onChange={(e) => setRow(i, { airline: e.target.value })} />
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      value={r.min_charge ?? ''}
+                      onChange={(e) => setRow(i, { min_charge: e.target.value === '' ? null : Number(e.target.value) })}
+                    />
+                  </td>
+                  {WEIGHT_BREAKS.map(([k]) => (
+                    <td key={k}>
+                      <input
+                        type="number"
+                        value={r.breaks?.[k] ?? ''}
+                        onChange={(e) =>
+                          setRow(i, {
+                            breaks: { ...(r.breaks || {}), [k]: e.target.value === '' ? null : Number(e.target.value) },
+                          })
+                        }
+                      />
+                    </td>
+                  ))}
+                  <td>
+                    <input
+                      type="number"
+                      value={r.fsc ?? ''}
+                      onChange={(e) => setRow(i, { fsc: e.target.value === '' ? null : Number(e.target.value) })}
+                    />
+                  </td>
+                  <td>
+                    <input value={r.remarks || ''} onChange={(e) => setRow(i, { remarks: e.target.value })} />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn sec sm"
+                      onClick={() => setAirBulk({ ...airBulk, rows: airBulk.rows.filter((_, idx) => idx !== i) })}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="row" style={{ marginTop: 12 }}>
+          <button type="button" className="btn sec" onClick={() => { setAirBulk(null); setAirTab('adash'); }}>
+            Cancel
+          </button>
+          <button type="button" className="btn" onClick={() => saveAirBulkMut.mutate()} disabled={saveAirBulkMut.isPending}>
+            Save {airBulk.rows.length} rates
+          </button>
+        </p>
+      </div>
+    );
+  };
+
   const oceanNav: Array<[OceanTab, string]> = [
     ['dashboard', 'Dashboard'],
     ['register', 'Rate Register'],
@@ -1609,25 +2102,7 @@ export function FreightRatesApp() {
         <>
           <Stats items={oceanStats as any} />
           {renderBestOcean()}
-          <div className="card">
-            <h3>✉️ Add rates from email</h3>
-            <p className="mut" style={{ margin: '0 0 8px' }}>
-              Paste rate text to open the new-rate form pre-filled.
-            </p>
-            <textarea value={emailTxt} onChange={(e) => setEmailTxt(e.target.value)} />
-            <div className="row" style={{ marginTop: 8 }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setDraft({ ...blankOcean(), ...extractOceanFromText(emailTxt) });
-                  setOceanTab('form');
-                }}
-              >
-                Extract & auto fill
-              </button>
-            </div>
-          </div>
+          {oceanIntake(true)}
         </>
       )}
       {mod === 'ocean' && oceanTab === 'register' && renderOceanRegister()}
@@ -1635,16 +2110,29 @@ export function FreightRatesApp() {
       {mod === 'ocean' && oceanTab === 'agents' && renderAgents()}
       {mod === 'ocean' && oceanTab === 'imports' && renderImports()}
       {mod === 'ocean' && oceanTab === 'form' && renderOceanForm()}
+      {mod === 'ocean' && oceanTab === 'bulk' && renderOceanBulk()}
 
       {mod === 'air' && airTab === 'adash' && (
         <>
           <Stats items={airStats as any} />
+          {airIntake(true)}
           {renderAirBest()}
         </>
       )}
-      {mod === 'air' && airTab === 'areg' && renderAirRegister()}
+      {mod === 'air' && airTab === 'areg' && (
+        <>
+          {airIntake(true)}
+          {renderAirRegister()}
+        </>
+      )}
       {mod === 'air' && airTab === 'agents' && renderAgents()}
-      {mod === 'air' && airTab === 'aform' && renderAirForm()}
+      {mod === 'air' && airTab === 'aform' && (
+        <>
+          {airIntake(true)}
+          {renderAirForm()}
+        </>
+      )}
+      {mod === 'air' && airTab === 'abulk' && renderAirBulk()}
     </div>
   );
 }
