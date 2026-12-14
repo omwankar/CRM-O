@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from '@/components/ui/sonner'
 import { QueryProvider } from '@/lib/query-client'
+import { WarmApi } from '@/components/WarmApi'
 import './globals.css'
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -48,6 +49,7 @@ export default function RootLayout({
     <html lang="en" className={`${plusJakarta.variable} ${inter.variable} ${spaceGrotesk.variable} light`} suppressHydrationWarning>
       <body className="font-sans antialiased bg-background text-foreground">
         <QueryProvider>
+          <WarmApi />
           {children}
           <Toaster richColors closeButton position="top-right" />
         </QueryProvider>

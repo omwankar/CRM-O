@@ -48,26 +48,54 @@ async function getAuthToken() {
   return session?.access_token;
 }
 
+function reachApiHint() {
+  if (typeof window !== 'undefined' && API_BASE.includes('localhost') && window.location.hostname !== 'localhost') {
+    return ' NEXT_PUBLIC_API_URL is missing or still set to localhost — add it in Vercel and redeploy.';
+  }
+  return ' The API may still be starting after idle, or FRONTEND_ORIGIN on Render does not match your site URL.';
+}
+
+async function fetchApi(url: string, options: RequestInit | undefined, token: string | undefined) {
+  return fetch(`${API_BASE}${url}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options?.headers,
+    },
+  });
+}
+
 export async function apiRequest(url: string, options?: RequestInit) {
+  // Wait for a sleeping host (e.g. Render free) before the real CRM call.
+  if (typeof window !== 'undefined') {
+    const { ensureApiReady } = await import('@/lib/api/warm');
+    const up = await ensureApiReady();
+    if (!up) {
+      throw new Error(`Cannot reach API at ${API_BASE}.${reachApiHint()}`);
+    }
+  }
+
   const token = await getAuthToken();
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${url}`, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options?.headers,
-      },
-    });
+    response = await fetchApi(url, options, token);
   } catch {
-    const hint =
-      typeof window !== 'undefined' &&
-      API_BASE.includes('localhost') &&
-      window.location.hostname !== 'localhost'
-        ? ' NEXT_PUBLIC_API_URL is missing or still set to localhost — add it in Vercel and redeploy.'
-        : ' Check that the backend is running and FRONTEND_ORIGIN on Render matches your Vercel URL exactly.';
-    throw new Error(`Cannot reach API at ${API_BASE}.${hint}`);
+    // One more wake+retry if the first attempt raced a cold start.
+    if (typeof window === 'undefined') {
+      throw new Error(`Cannot reach API at ${API_BASE}.`);
+    }
+    const { ensureApiReady, markApiUnreachable } = await import('@/lib/api/warm');
+    markApiUnreachable();
+    const up = await ensureApiReady(60_000);
+    if (!up) {
+      throw new Error(`Cannot reach API at ${API_BASE}.${reachApiHint()}`);
+    }
+    try {
+      response = await fetchApi(url, options, await getAuthToken());
+    } catch {
+      throw new Error(`Cannot reach API at ${API_BASE}.${reachApiHint()}`);
+    }
   }
 
   if (!response.ok) {
