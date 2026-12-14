@@ -332,3 +332,9 @@ to{transform:none;opacity:1}}}
 .ops img{max-width:100%}
 .ops [hidden]{display:none!important}
 .ops .localnote{max-width:1480px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
+.ops .frsuggest-pick{display:grid;gap:4px;margin:0 0 10px}
+.ops .frsuggest-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ops .frsuggest-row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.ops .frsuggest-main{min-width:0;flex:1}
+.ops .frsuggest-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:2px}
+.ops .frsuggest-row .lane{font-weight:600;font-size:14px}

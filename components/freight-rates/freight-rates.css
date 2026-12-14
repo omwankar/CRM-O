@@ -229,7 +229,46 @@
 .frates td {
   padding: 10px;
   border-top: 1px solid var(--fr-line);
-  vertical-align: top;
+  vertical-align: middle;
+}
+
+.frates .rate-cell {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+.frates .rate-cell:hover {
+  color: var(--fr-pri);
+  text-decoration-color: currentColor;
+}
+
+.frates .lane-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.frates .lowest-row td {
+  background: #f8fafc;
+  border-top: 2px solid var(--fr-line);
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.frates .lowest-row .mut {
+  font-weight: 400;
+  font-size: 12px;
 }
 
 .frates tr.top td {

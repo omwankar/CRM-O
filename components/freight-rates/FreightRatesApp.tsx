@@ -733,18 +733,8 @@ export function FreightRatesApp() {
                       {cols.map((c) => {
                         const b = x.best[c];
                         return (
-                          <td key={c}>
-                            {b ? (
-                              <>
-                                <span className="chip">{money(b.f)}</span>
-                                <br />
-                                <span className="mut" style={{ fontSize: 11 }}>
-                                  {b.agent}
-                                </span>
-                              </>
-                            ) : (
-                              '–'
-                            )}
+                          <td key={c} title={b ? b.agent : undefined}>
+                            {b ? <span className="chip">{money(b.f)}</span> : <span className="mut">–</span>}
                           </td>
                         );
                       })}
@@ -859,6 +849,9 @@ export function FreightRatesApp() {
                   <span className="mut">
                     {l.oc} → {l.dc} · {l.rows.length} agent{l.rows.length > 1 ? 's' : ''}
                   </span>
+                  <p className="mut" style={{ margin: '6px 0 0' }}>
+                    Click a rate to update it. Use Rates to open every line for this agent.
+                  </p>
                   <div className="tw" style={{ marginTop: 8 }}>
                     <table>
                       <thead>
@@ -870,102 +863,101 @@ export function FreightRatesApp() {
                           <th>Carrier</th>
                           <th>Valid to</th>
                           <th>Status</th>
-                          <th>Actions</th>
+                          <th>Rates</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {l.rows.map((r) => (
-                          <tr key={r.n}>
-                            <td>
-                              <Avatar name={r.n} />
-                              {r.n}
-                            </td>
-                            {oceanLanes.cols.map((c) => {
-                              const v = r.cells[c];
-                              const b = l.best[c];
-                              const hit = v != null && b && v === b.f;
-                              return (
-                                <td key={c} style={hit ? { background: 'var(--fr-hi)' } : undefined}>
-                                  {v == null ? <span className="mut">–</span> : <b>{money(v)}</b>}
-                                </td>
-                              );
-                            })}
-                            <td>{r.car.join(' / ') || '–'}</td>
-                            <td>{fmtDate(r.to)}</td>
-                            <td>
-                              <span className={`pill ${r.stt}`}>{r.stt}</span>
-                            </td>
-                            <td>
-                              {ocean
-                                .filter(
-                                  (x) =>
-                                    x.pol === l.pol &&
-                                    x.pod === l.pod &&
-                                    x.agent_name === r.n &&
-                                    (x.mode || 'FCL') === lm &&
-                                    (showExp || rateStatus(x.valid_from, x.valid_to) !== 'Expired'),
-                                )
-                                .map((x) => (
-                                  <div key={x.id} className="row" style={{ gap: 6, marginBottom: 4 }}>
-                                    <span className="mut">
-                                      {x.container} {money(x.rate)}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      className="btn sec sm"
-                                      onClick={() => {
-                                        setDraft({
-                                          ...x,
-                                          valid_from: dateOnly(x.valid_from),
-                                          valid_to: dateOnly(x.valid_to),
-                                        });
-                                        setOceanTab('form');
-                                      }}
-                                    >
-                                      Update
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn sec sm"
-                                      onClick={async () => {
-                                        if (!confirm('Delete this rate?')) return;
-                                        try {
-                                          await deleteOceanRate(x.id);
-                                          toast.success('Deleted');
-                                          invalidate();
-                                        } catch (e) {
-                                          toast.error((e as Error).message);
-                                        }
-                                      }}
-                                    >
-                                      Delete
-                                    </button>
-                                  </div>
-                                ))}
-                            </td>
-                          </tr>
-                        ))}
-                        <tr style={{ fontWeight: 700 }}>
+                        {l.rows.map((r) => {
+                          const agentRates = ocean.filter(
+                            (x) =>
+                              x.pol === l.pol &&
+                              x.pod === l.pod &&
+                              x.agent_name === r.n &&
+                              (x.mode || 'FCL') === lm &&
+                              (showExp || rateStatus(x.valid_from, x.valid_to) !== 'Expired'),
+                          );
+                          return (
+                            <tr key={r.n}>
+                              <td>
+                                <Avatar name={r.n} />
+                                {r.n}
+                              </td>
+                              {oceanLanes.cols.map((c) => {
+                                const v = r.cells[c];
+                                const b = l.best[c];
+                                const hit = v != null && b && v === b.f;
+                                const rateId = r.ids[c];
+                                const rate = rateId ? ocean.find((x) => x.id === rateId) : null;
+                                return (
+                                  <td key={c} style={hit ? { background: 'var(--fr-hi)' } : undefined}>
+                                    {v == null || !rate ? (
+                                      <span className="mut">–</span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="rate-cell"
+                                        title={`Update ${c} for ${r.n}`}
+                                        onClick={() => {
+                                          setDraft({
+                                            ...rate,
+                                            valid_from: dateOnly(rate.valid_from),
+                                            valid_to: dateOnly(rate.valid_to),
+                                          });
+                                          setOceanTab('form');
+                                        }}
+                                      >
+                                        {money(v)}
+                                      </button>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                              <td>{r.car.join(' / ') || '–'}</td>
+                              <td>{fmtDate(r.to)}</td>
+                              <td>
+                                <span className={`pill ${r.stt}`}>{r.stt}</span>
+                              </td>
+                              <td>
+                                <div className="lane-actions">
+                                  <button
+                                    type="button"
+                                    className="btn sec sm"
+                                    onClick={() => {
+                                      setQ(`${l.pol} ${l.pod}`);
+                                      setFAg(r.n);
+                                      setFCt('');
+                                      setFSt('');
+                                      setRv('table');
+                                    }}
+                                  >
+                                    {`${agentRates.length} rate${agentRates.length === 1 ? '' : 's'}`}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        <tr className="lowest-row">
                           <td>Lowest</td>
                           {oceanLanes.cols.map((c) => {
                             const b = l.best[c];
                             return (
-                              <td key={c}>
-                                {b ? (
-                                  <>
-                                    {money(b.f)}
-                                    <br />
-                                    <span className="mut" style={{ fontWeight: 400, fontSize: 11 }}>
-                                      {b.agent}
-                                    </span>
-                                  </>
-                                ) : (
-                                  '–'
-                                )}
+                              <td key={c} title={b ? b.agent : undefined}>
+                                {b ? <b>{money(b.f)}</b> : <span className="mut">–</span>}
                               </td>
                             );
                           })}
-                          <td /><td /><td /><td />
+                          <td colSpan={4}>
+                            <span className="mut">
+                              {[
+                                ...new Set(
+                                  oceanLanes.cols
+                                    .map((c) => l.best[c]?.agent)
+                                    .filter((name): name is string => Boolean(name)),
+                                ),
+                              ].join(' · ') || '–'}
+                            </span>
+                          </td>
                         </tr>
                       </tbody>
                     </table>
@@ -1062,36 +1054,38 @@ export function FreightRatesApp() {
                           <span className={`pill ${s}`}>{s}</span>
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="btn sec sm"
-                            onClick={() => {
-                              setDraft({
-                                ...x,
-                                valid_from: dateOnly(x.valid_from),
-                                valid_to: dateOnly(x.valid_to),
-                              });
-                              setOceanTab('form');
-                            }}
-                          >
-                            Update
-                          </button>{' '}
-                          <button
-                            type="button"
-                            className="btn sec sm"
-                            onClick={async () => {
-                              if (!confirm('Delete this rate?')) return;
-                              try {
-                                await deleteOceanRate(x.id);
-                                toast.success('Deleted');
-                                invalidate();
-                              } catch (e) {
-                                toast.error((e as Error).message);
-                              }
-                            }}
-                          >
-                            Delete
-                          </button>
+                          <div className="lane-actions">
+                            <button
+                              type="button"
+                              className="btn sec sm"
+                              onClick={() => {
+                                setDraft({
+                                  ...x,
+                                  valid_from: dateOnly(x.valid_from),
+                                  valid_to: dateOnly(x.valid_to),
+                                });
+                                setOceanTab('form');
+                              }}
+                            >
+                              Update
+                            </button>
+                            <button
+                              type="button"
+                              className="btn sec sm"
+                              onClick={async () => {
+                                if (!confirm('Delete this rate?')) return;
+                                try {
+                                  await deleteOceanRate(x.id);
+                                  toast.success('Deleted');
+                                  invalidate();
+                                } catch (e) {
+                                  toast.error((e as Error).message);
+                                }
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

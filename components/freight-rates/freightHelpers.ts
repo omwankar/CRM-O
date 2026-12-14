@@ -73,6 +73,7 @@ export function matchText(haystack: string[], q: string) {
 export type LaneRow = {
   n: string;
   cells: Record<string, number>;
+  ids: Record<string, string>;
   car: string[];
   to?: string;
   stt: RateStatus;
@@ -108,7 +109,10 @@ export function buildOceanLanes(
       ? [...new Set(['20GP', '40GP', '40HC', ...rs.map((x) => ctKey(x.container)).filter(Boolean)])]
       : [...new Set(rs.map((x) => x.container).filter(Boolean))];
 
-  const L: Record<string, OceanLane & { ag: Record<string, LaneRow & { tos: Array<{ to: string; s: RateStatus }> }> }> = {};
+  const L: Record<
+    string,
+    OceanLane & { ag: Record<string, LaneRow & { tos: Array<{ to: string; s: RateStatus }> }> }
+  > = {};
 
   rs.forEach((x) => {
     const k = `${x.pol}|${x.pod}`;
@@ -129,13 +133,17 @@ export function buildOceanLanes(
       (L[k].ag[x.agent_name] = {
         n: x.agent_name,
         cells: {},
+        ids: {},
         car: [],
         tos: [],
         stt: 'Active',
       });
     const c = mode === 'FCL' ? ctKey(x.container) : x.container;
     if (!c) return;
-    if (a.cells[c] == null || Number(x.rate) < a.cells[c]) a.cells[c] = Number(x.rate);
+    if (a.cells[c] == null || Number(x.rate) < a.cells[c]) {
+      a.cells[c] = Number(x.rate);
+      a.ids[c] = x.id;
+    }
     if (x.carrier && !a.car.includes(x.carrier)) a.car.push(x.carrier);
     a.tos.push({ to: x.valid_to, s: rateStatus(x.valid_from, x.valid_to) });
   });
@@ -150,7 +158,7 @@ export function buildOceanLanes(
           : live.length
             ? 'Active'
             : 'Expired';
-        return { n: r.n, cells: r.cells, car: r.car, to, stt };
+        return { n: r.n, cells: r.cells, ids: r.ids, car: r.car, to, stt };
       });
       const best: Record<string, { f: number; agent: string } | null> = {};
       cols.forEach((c) => {

@@ -28,6 +28,7 @@ import { AGENT_MODES, agentCountries, formatRoute, matchesAgentFilter, parsePric
 import { formatUkDate, formatUkDateTime } from '@/lib/date';
 import { opsFontClass } from '@/components/operations/opsFonts';
 import { ShipmentWorkspace } from '@/components/operations/ShipmentWorkspace';
+import { FreightRateSuggest } from '@/components/operations/FreightRateSuggest';
 
 export function InquiryDrawer({
   inquiry,
@@ -480,6 +481,14 @@ function DrawerBody({
                 </div>
               ) : null}
             </div>
+
+            <FreightRateSuggest
+              routeText={route}
+              requirement={enquiry?.requirement || inquiry.requirement}
+              sends={inquiry.sends}
+              canApply={working && !closed}
+              onApplied={refreshEnquiry}
+            />
 
             <div className="sec">
               <div className="sec-h">
