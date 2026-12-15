@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { deleteDirectoryCustomer, saveDirectoryCustomer, type DirectoryCustomer } from '@/lib/api/operations';
@@ -10,6 +10,7 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
   const [contact, setContact] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const saveMut = useMutation({
     mutationFn: () => saveDirectoryCustomer({ company_name: company.trim(), contact_name: contact.trim() || null, email: email.trim() || null, phone: phone.trim() || null }, editing || undefined),
@@ -21,6 +22,18 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
     onSuccess: () => onChanged(),
     onError: (error: Error) => toast.error(error.message),
   });
+
+  const filtered = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return customers;
+    return customers.filter((customer) => {
+      const hay = [customer.company_name, customer.contact_name, customer.email, customer.phone]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [customers, search]);
 
   return (
     <div>
@@ -47,6 +60,21 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
           </button>
         </form>
       </div>
+      <div className="toolbar" style={{ marginTop: 0, marginBottom: 10 }}>
+        <input
+          className="search"
+          aria-label="Search customers"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search company, contact, email, phone…"
+        />
+        {search ? (
+          <button className="btn sm ghost" type="button" onClick={() => setSearch('')}>
+            Clear search
+          </button>
+        ) : null}
+        <span className="hint">{filtered.length} of {customers.length}</span>
+      </div>
       <div className="panel tbl-wrap">
         <table>
           <thead>
@@ -57,14 +85,16 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
             </tr>
           </thead>
           <tbody>
-            {customers.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="hint" style={{ textAlign: 'center', padding: 24 }}>
-                  No customers yet. Add one above, or create an inquiry with the company filled in.
+                  {customers.length && search
+                    ? 'No customers match that search.'
+                    : 'No customers yet. Add one above, or create an inquiry with the company filled in.'}
                 </td>
               </tr>
             ) : null}
-            {customers.map((customer) => (
+            {filtered.map((customer) => (
               <tr key={customer.id}>
                 <td><b>{customer.company_name}</b></td>
                 <td>{customer.contact_name || '—'}</td>

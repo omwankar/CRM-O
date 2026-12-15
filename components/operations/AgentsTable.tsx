@@ -15,6 +15,7 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
   const [mode, setMode] = useState('');
   const [filterCountry, setFilterCountry] = useState('');
   const [filterMode, setFilterMode] = useState('');
+  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const countries = useMemo(() => agentCountries(agents), [agents]);
   const saveMut = useMutation({
@@ -36,16 +37,31 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
   });
 
   const groups = useMemo(() => {
+    const needle = search.trim().toLowerCase();
     const map = new Map<string, DirectoryAgent[]>();
     for (const agent of agents) {
       if (!matchesAgentFilter(agent, filterCountry, filterMode)) continue;
+      if (needle) {
+        const hay = [
+          agent.company_name,
+          agent.contact_name,
+          agent.email,
+          agent.phone,
+          agent.country,
+          agent.mode,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(needle)) continue;
+      }
       const key = agent.company_name.trim().toLowerCase();
       const list = map.get(key) || [];
       list.push(agent);
       map.set(key, list);
     }
     return [...map.values()];
-  }, [agents, filterCountry, filterMode]);
+  }, [agents, filterCountry, filterMode, search]);
 
   return (
     <div>
@@ -80,6 +96,13 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
         <p className="hint" style={{ margin: '8px 0 0' }}>Saving again with the same company and a different name adds another person at that agent.</p>
       </div>
       <div className="toolbar" style={{ marginTop: 0, marginBottom: 10 }}>
+        <input
+          className="search"
+          aria-label="Search agents"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search company, contact, email, phone…"
+        />
         <label className="chk" htmlFor="agCountry">
           Country{' '}
           <select className="field sel" id="agCountry" value={filterCountry} onChange={(event) => setFilterCountry(event.target.value)}>
@@ -94,8 +117,18 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
             {AGENT_MODES.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        {filterCountry || filterMode ? (
-          <button className="btn sm ghost" type="button" onClick={() => { setFilterCountry(''); setFilterMode(''); }}>Clear filters</button>
+        {filterCountry || filterMode || search ? (
+          <button
+            className="btn sm ghost"
+            type="button"
+            onClick={() => {
+              setFilterCountry('');
+              setFilterMode('');
+              setSearch('');
+            }}
+          >
+            Clear filters
+          </button>
         ) : null}
         <span className="hint">{groups.reduce((count, list) => count + list.length, 0)} of {agents.length}</span>
       </div>
@@ -112,8 +145,8 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
             {groups.length === 0 ? (
               <tr>
                 <td colSpan={10} className="hint" style={{ textAlign: 'center', padding: 24 }}>
-                  {agents.length && (filterCountry || filterMode)
-                    ? 'No agents match that country and mode.'
+                  {agents.length && (filterCountry || filterMode || search)
+                    ? 'No agents match that search.'
                     : 'No agents yet. Add your first agent above, or add one on an inquiry.'}
                 </td>
               </tr>

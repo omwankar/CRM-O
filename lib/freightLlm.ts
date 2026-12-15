@@ -81,6 +81,28 @@ function dateValue(value: unknown) {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
 }
 
+/** Prefer valid_from; sheets that only show Effective Date map into validity from. */
+function validityFrom(source: Record<string, unknown>) {
+  return (
+    dateValue(source.valid_from) ||
+    dateValue(source.validity_from) ||
+    dateValue(source.effective_date) ||
+    dateValue(source.effective_from) ||
+    dateValue(source.Effective_Date) ||
+    ''
+  );
+}
+
+function validityTo(source: Record<string, unknown>) {
+  return (
+    dateValue(source.valid_to) ||
+    dateValue(source.validity_to) ||
+    dateValue(source.effective_to) ||
+    dateValue(source.valid_until) ||
+    ''
+  );
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
@@ -135,8 +157,8 @@ export function normalizeOceanResult(value: unknown): OceanExtractResult {
       transit_time: text(row.transit_time),
       remarks: text(row.remarks),
       region: text(row.region),
-      valid_from: dateValue(row.valid_from) || undefined,
-      valid_to: dateValue(row.valid_to) || undefined,
+      valid_from: validityFrom(row) || undefined,
+      valid_to: validityTo(row) || undefined,
       free_time: text(row.free_time) || undefined,
     };
   });
@@ -150,8 +172,8 @@ export function normalizeOceanResult(value: unknown): OceanExtractResult {
     agent_phone: text(source.agent_phone),
     origin_country: text(source.origin_country) || rows[0]?.origin_country || '',
     dest_country: text(source.dest_country) || rows[0]?.dest_country || '',
-    valid_from: dateValue(source.valid_from) || rows.find((row) => row.valid_from)?.valid_from || '',
-    valid_to: dateValue(source.valid_to) || rows.find((row) => row.valid_to)?.valid_to || '',
+    valid_from: validityFrom(source) || rows.find((row) => row.valid_from)?.valid_from || '',
+    valid_to: validityTo(source) || rows.find((row) => row.valid_to)?.valid_to || '',
     remarks: text(source.remarks),
     pols,
     split: false,
@@ -214,8 +236,8 @@ export function normalizeAirResult(value: unknown): AirExtractResult {
     agent_contact: text(source.agent_contact),
     agent_email: text(source.agent_email),
     agent_phone: text(source.agent_phone),
-    valid_from: dateValue(source.valid_from),
-    valid_to: dateValue(source.valid_to),
+    valid_from: validityFrom(source),
+    valid_to: validityTo(source),
     rows,
     found: rows.length > 0,
   };
@@ -231,6 +253,7 @@ If the origin place is written but individual ports are not named, put that orig
 If a destination port is not named, put the destination place that is written, such as UK, in pod.
 rate is a number. Keep negative rates negative. Do not invent rates, ports, carriers, agents, or dates that are not present.
 Dates must be YYYY-MM-DD when the source gives a full date. If the year is not shown, leave the date empty.
+If the sheet has only an Effective Date (or Effective From) and no end date, put that date in valid_from (validity from). Leave valid_to empty unless an expiry or valid-to date is shown. Copy the same effective date onto each row when the column applies to every line.
 mode is FCL or LCL. currency is the code shown, or USD when none is shown.
 If one origin list applies to several destinations, repeat the origin on each row.
 Return compact JSON.
@@ -256,6 +279,7 @@ If a quote gives one per-kg rate for shipments over 100 kg, put that rate in bre
 If the columns are +45, +100 and +300, put those values in breaks.45, breaks.100 and breaks.300.
 Do not invent rates, airports, airlines, agents, or dates that are not present.
 Dates must be YYYY-MM-DD when the source gives a full date. If the year is not shown, leave the date empty.
+If the sheet has only an Effective Date (or Effective From) and no end date, put that date in valid_from (validity from). Leave valid_to empty unless an expiry or valid-to date is shown.
 Ignore ocean freight rows. If no air rates are present, return the same shape with an empty rows array.
 Return compact JSON.`;
 }
