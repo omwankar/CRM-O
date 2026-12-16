@@ -209,6 +209,7 @@ export async function saveOperationsPricing(
     sent?: boolean;
     sent_at?: string | null;
     revised?: string;
+    revised_profit?: string;
     revised_at?: string | null;
     revised_sent?: boolean;
   },

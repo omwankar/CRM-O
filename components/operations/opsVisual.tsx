@@ -101,7 +101,16 @@ export function quoteShort(notes?: string | null, amount?: number | null, curren
 }
 
 export function parsePricingNotes(notes?: string | null) {
-  const empty = { profit: '', final: '', sent: false, sentAt: '', revised: '', revisedAt: '', revisedSent: false };
+  const empty = {
+    profit: '',
+    final: '',
+    sent: false,
+    sentAt: '',
+    revised: '',
+    revisedProfit: '',
+    revisedAt: '',
+    revisedSent: false,
+  };
   if (!notes?.trim()) return empty;
   try {
     const parsed = JSON.parse(notes) as {
@@ -110,6 +119,7 @@ export function parsePricingNotes(notes?: string | null) {
       sent?: boolean;
       sent_at?: string;
       revised?: string;
+      revised_profit?: string;
       revised_at?: string;
       revised_sent?: boolean;
     };
@@ -119,6 +129,7 @@ export function parsePricingNotes(notes?: string | null) {
       sent: Boolean(parsed.sent),
       sentAt: String(parsed.sent_at || '').trim(),
       revised: String(parsed.revised || '').trim(),
+      revisedProfit: String(parsed.revised_profit || '').trim(),
       revisedAt: String(parsed.revised_at || '').trim(),
       revisedSent: Boolean(parsed.revised_sent),
     };

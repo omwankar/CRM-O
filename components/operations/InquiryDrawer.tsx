@@ -127,6 +127,7 @@ function DrawerBody({
   const [quoteSent, setQuoteSent] = useState(false);
   const [quoteSentAt, setQuoteSentAt] = useState('');
   const [revisedQuote, setRevisedQuote] = useState('');
+  const [revisedProfit, setRevisedProfit] = useState('');
   const [revisedSent, setRevisedSent] = useState(false);
   const [revisedAt, setRevisedAt] = useState('');
 
@@ -144,6 +145,7 @@ function DrawerBody({
     setQuoteSent(pricing.sent);
     setQuoteSentAt(pricing.sentAt);
     setRevisedQuote(pricing.revised);
+    setRevisedProfit(pricing.revisedProfit);
     setRevisedSent(pricing.revisedSent);
     setRevisedAt(pricing.revisedAt);
   }, [enquiry, inquiry.id, inquiry.client_price_notes, inquiry.prospect_name, inquiry.title, inquiry.requirement, inquiry.notes]);
@@ -233,7 +235,8 @@ function DrawerBody({
         sent: sending || sendingRevised ? true : quoteSent,
         sent_at: sending ? now : quoteSentAt || undefined,
         revised: revisedQuote.trim() || undefined,
-        revised_at: sendingRevised ? now : (revisedQuote.trim() ? (revisedAt || now) : undefined),
+        revised_profit: revisedProfit.trim() || undefined,
+        revised_at: sendingRevised ? now : (revisedQuote.trim() || revisedProfit.trim() ? (revisedAt || now) : undefined),
         revised_sent: sendingRevised ? true : revisedSent,
       });
     },
@@ -250,7 +253,7 @@ function DrawerBody({
         if (revisedQuote.trim()) navigator.clipboard.writeText(revisedQuote).catch(() => undefined);
         toast.success('Revised quote marked as sent');
       } else if (kind === 'save-revised') {
-        toast.success('Revised quote saved');
+        toast.success('Revised profit and quote saved');
       } else {
         toast.success('Profit and final quote saved');
       }
@@ -424,19 +427,51 @@ function DrawerBody({
                         ) : null}
                       </div>
                       <div className="pgrid" style={{ marginTop: 14 }}>
-                        <label style={{ gridColumn: '1 / -1' }}>
-                          <span className="lbl">Revised quote</span>
-                          <textarea className="field qpaste" rows={5} value={revisedQuote} onChange={(event) => setRevisedQuote(event.target.value)} placeholder="Paste the revised quote for the customer" />
+                        <label>
+                          <span className="lbl">Revised profit</span>
+                          <input
+                            className="field"
+                            value={revisedProfit}
+                            onChange={(event) => setRevisedProfit(event.target.value)}
+                            placeholder="e.g. USD 120 or 0.20/kg"
+                          />
+                        </label>
+                        <label>
+                          <span className="lbl">Revised quote with profit</span>
+                          <textarea
+                            className="field qpaste"
+                            rows={5}
+                            value={revisedQuote}
+                            onChange={(event) => setRevisedQuote(event.target.value)}
+                            placeholder="Paste the revised quote for the customer, with revised profit included"
+                          />
                         </label>
                       </div>
                       <div className="pacts">
                         {revisedSent ? (
                           <span className="pill rev">Revised sent{revisedAt ? ` · ${formatUkDateTime(revisedAt)}` : ''}</span>
                         ) : null}
-                        <button className="btn sm ghost" type="button" disabled={!finalQuote.trim()} onClick={() => setRevisedQuote(finalQuote)}>Start from final quote</button>
+                        <button
+                          className="btn sm ghost"
+                          type="button"
+                          disabled={!profit.trim() && !finalQuote.trim()}
+                          onClick={() => {
+                            if (profit.trim()) setRevisedProfit(profit);
+                            if (finalQuote.trim()) setRevisedQuote(finalQuote);
+                          }}
+                        >
+                          Start from profit &amp; final quote
+                        </button>
                         {revisedQuote ? <button className="btn sm ghost" type="button" onClick={() => navigator.clipboard.writeText(revisedQuote)}>Copy revised quote</button> : null}
                         <span className="spacer" />
-                        <button className="btn sm" type="button" disabled={pricingMut.isPending || !revisedQuote.trim()} onClick={() => pricingMut.mutate('save-revised')}>Save revised quote</button>
+                        <button
+                          className="btn sm"
+                          type="button"
+                          disabled={pricingMut.isPending || (!revisedQuote.trim() && !revisedProfit.trim())}
+                          onClick={() => pricingMut.mutate('save-revised')}
+                        >
+                          Save revised profit &amp; quote
+                        </button>
                         <button className="btn sm pri" type="button" disabled={pricingMut.isPending || !revisedQuote.trim()} onClick={() => pricingMut.mutate('send-revised')}>
                           {revisedSent ? 'Send revised again' : 'Send revised quote'}
                         </button>
