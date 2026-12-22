@@ -19,9 +19,20 @@ type SignedUpload = {
   url: string;
 };
 
+/**
+ * Signed Supabase links expire (the documents bucket is public), so rewrite
+ * `/object/sign/<bucket>/<path>?token=…` to the permanent `/object/public/` form.
+ */
+export function permanentStorageUrl(url?: string | null): string {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  const match = raw.match(/^(https?:\/\/[^/]+\/storage\/v1\/object\/)sign\/([^?]+)(\?.*)?$/i);
+  return match ? `${match[1]}public/${match[2]}` : raw;
+}
+
 export async function resolveStorageUrl(pathOrUrl: string): Promise<string> {
   if (!pathOrUrl) return '#';
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  if (/^https?:\/\//i.test(pathOrUrl)) return permanentStorageUrl(pathOrUrl);
   const { url } = (await apiRequest(`/storage/url?path=${encodeURIComponent(pathOrUrl)}`)) as { url: string };
   return url || '#';
 }
@@ -49,16 +60,9 @@ export async function uploadCrmFile(folder: string, file: File): Promise<Uploade
     throw new Error(error.message || 'Could not upload the file. Please try again.');
   }
 
-  let url = signed.url;
-  try {
-    url = await resolveStorageUrl(signed.path);
-  } catch {
-    // keep public URL from signed-upload
-  }
-
   return {
     path: signed.path,
-    url,
+    url: permanentStorageUrl(signed.url),
     file_name: file.name,
     mime_type: file.type || 'application/octet-stream',
     size: file.size,

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, Loader2 } from 'lucide-react';
-import { pickFiles, uploadCrmFile } from '@/lib/api/storage';
+import { permanentStorageUrl, pickFiles, uploadCrmFile } from '@/lib/api/storage';
 import { getEnquiry, updateEnquiry } from '@/lib/api/enquiries';
 import {
   addOperationsAgent,
@@ -718,10 +718,10 @@ function SendRow({ send, canQuote, canManage, onChanged }: { send: AgentSend; ca
   const [quote, setQuote] = useState(send.notes || '');
   const [editing, setEditing] = useState(canQuote && !send.notes && send.quoted_price == null && !send.rate_screenshot_url);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [shot, setShot] = useState(send.rate_screenshot_url || '');
+  const [shot, setShot] = useState(permanentStorageUrl(send.rate_screenshot_url));
   useEffect(() => {
     setQuote(send.notes || '');
-    setShot(send.rate_screenshot_url || '');
+    setShot(permanentStorageUrl(send.rate_screenshot_url));
   }, [send.id, send.notes, send.rate_screenshot_url]);
   const rateMut = useMutation({
     mutationFn: () => saveOperationsRate(send.id, { notes: quote, currency: send.currency, screenshot_url: shot || send.rate_screenshot_url || null }),
