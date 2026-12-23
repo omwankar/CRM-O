@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { Plus, Search, Edit2, Trash2, Award, Download } from 'lucide-react';
+import { openFilePreview } from '@/components/files/FilePreview';
 import {
   Empty,
   EmptyHeader,
@@ -214,6 +215,10 @@ export default function CertificationsPage() {
                       href={cert.certificate_file || cert.document_url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openFilePreview({ url: cert.certificate_file || cert.document_url || '' });
+                      }}
                     >
                       <Button variant="ghost" size="sm">
                         <Download className="w-4 h-4 text-blue-500" />

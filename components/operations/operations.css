@@ -120,6 +120,15 @@
 .ops .trackform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px}
 .ops .trackform label{display:flex;flex-direction:column;gap:4px}
 .ops .trackform .grow{flex:1 1 180px}
+.ops .partycard{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px;margin-bottom:12px}
+.ops .partycard:last-child{margin-bottom:0}
+.ops .partycard .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.ops .partycard .ph h4{font-size:13px;font-weight:700;margin:0}
+.ops .partycard .wide{grid-column:1/-1}
+.ops .partycard textarea.field{min-height:56px;resize:vertical}
+.ops .partyinv{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.ops .partyinv ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.ops .partyinv li{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .ops .shiptable{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .ops .shiptable th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--sunk);padding:7px 10px}
 .ops .shiptable td{padding:8px 10px;border-top:1px solid var(--line-soft);vertical-align:top}

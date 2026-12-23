@@ -37,25 +37,52 @@ export async function resolveStorageUrl(pathOrUrl: string): Promise<string> {
   return url || '#';
 }
 
+const MIME_BY_EXT: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp',
+  svg: 'image/svg+xml',
+  avif: 'image/avif',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  json: 'application/json',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+
+/** Browsers sometimes leave File.type empty; without a real type the file downloads instead of opening. */
+export function contentTypeFor(file: File) {
+  if (file.type && file.type !== 'application/octet-stream') return file.type;
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  return MIME_BY_EXT[ext] || 'application/octet-stream';
+}
+
 export async function uploadCrmFile(folder: string, file: File): Promise<UploadedCrmFile> {
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new Error('File is too large (max 20 MB).');
   }
+  const contentType = contentTypeFor(file);
 
   const signed = (await apiRequest('/storage/signed-upload', {
     method: 'POST',
     body: JSON.stringify({
       folder,
       file_name: file.name,
-      content_type: file.type || undefined,
+      content_type: contentType,
     }),
   })) as SignedUpload;
 
   const { error } = await supabase.storage
     .from(signed.bucket)
-    .uploadToSignedUrl(signed.path, signed.token, file, {
-      contentType: file.type || 'application/octet-stream',
-    });
+    .uploadToSignedUrl(signed.path, signed.token, file, { contentType });
   if (error) {
     throw new Error(error.message || 'Could not upload the file. Please try again.');
   }
@@ -64,7 +91,7 @@ export async function uploadCrmFile(folder: string, file: File): Promise<Uploade
     path: signed.path,
     url: permanentStorageUrl(signed.url),
     file_name: file.name,
-    mime_type: file.type || 'application/octet-stream',
+    mime_type: contentType,
     size: file.size,
   };
 }

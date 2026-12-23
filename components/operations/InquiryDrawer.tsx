@@ -29,6 +29,7 @@ import { formatUkDate, formatUkDateTime } from '@/lib/date';
 import { opsFontClass } from '@/components/operations/opsFonts';
 import { ShipmentWorkspace } from '@/components/operations/ShipmentWorkspace';
 import { FreightRateSuggest } from '@/components/operations/FreightRateSuggest';
+import { openFilePreview } from '@/components/files/FilePreview';
 
 export function InquiryDrawer({
   inquiry,
@@ -800,7 +801,7 @@ function SendRow({ send, canQuote, canManage, onChanged }: { send: AgentSend; ca
           <span className="hint">—</span>
         )}
         {shot ? (
-          <a href={shot} target="_blank" rel="noreferrer">
+          <a href={shot} target="_blank" rel="noreferrer" onClick={(event) => { event.preventDefault(); openFilePreview({ url: shot, name: `Rate screenshot – ${send.agent_name}.png` }); }}>
             <img className="shot" src={shot} alt={`Rate screenshot from ${send.agent_name}`} />
           </a>
         ) : null}

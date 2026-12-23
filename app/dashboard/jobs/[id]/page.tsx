@@ -42,6 +42,7 @@ import { getVendors } from '@/lib/api/vendors';
 import { apiRequest } from '@/lib/api/client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { resolveStorageUrl, uploadCrmFile } from '@/lib/api/storage';
+import { openFilePreview } from '@/components/files/FilePreview';
 import {
   JOB_MODE_LABELS,
   type JobModeType,
@@ -640,7 +641,7 @@ export default function JobDetailPage() {
                   className="text-blue-600 hover:underline"
                   onClick={async (e) => {
                     e.preventDefault();
-                    window.open(await resolveStorageUrl(a.file_url), '_blank');
+                    openFilePreview({ url: await resolveStorageUrl(a.file_url), name: a.file_name });
                   }}
                 >
                   {a.file_name}

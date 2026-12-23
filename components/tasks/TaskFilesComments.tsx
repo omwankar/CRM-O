@@ -22,6 +22,7 @@ import {
   uploadCrmFile,
 } from '@/lib/api/storage';
 import { formatUkDateTime } from '@/lib/date';
+import { openFilePreview } from '@/components/files/FilePreview';
 
 const OTHER_FOLDER = 'Other files';
 
@@ -191,7 +192,7 @@ export function TaskFilesComments({
                       <button
                         type="button"
                         className="truncate text-left text-primary underline-offset-2 hover:underline"
-                        onClick={async () => window.open(await resolveStorageUrl(f.file_url), '_blank')}
+                        onClick={async () => openFilePreview({ url: await resolveStorageUrl(f.file_url), name: attachmentDisplayName(f) })}
                       >
                         {attachmentDisplayName(f)}
                       </button>

@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from '@/components/ui/sonner'
 import { QueryProvider } from '@/lib/query-client'
 import { WarmApi } from '@/components/WarmApi'
+import { FilePreviewHost } from '@/components/files/FilePreview'
 import './globals.css'
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -52,6 +53,7 @@ export default function RootLayout({
           <WarmApi />
           {children}
           <Toaster richColors closeButton position="top-right" />
+          <FilePreviewHost />
         </QueryProvider>
         <Analytics />
       </body>

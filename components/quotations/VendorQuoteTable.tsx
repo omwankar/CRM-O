@@ -10,7 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Eye, Download, MoreHorizontal, Star, FileText, Pencil, Trash2 } from 'lucide-react';
+import { Eye, MoreHorizontal, Star, FileText, Pencil, Trash2 } from 'lucide-react';
+import { openFilePreview } from '@/components/files/FilePreview';
 import { cn } from '@/lib/utils';
 import { formatUkDate } from '@/lib/date';
 
@@ -136,7 +137,11 @@ export function VendorQuoteTable({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openFilePreview({ url: q.quote_file_url!, name: 'Vendor quote' });
+                          }}
                         >
                           <FileText className="h-4 w-4" />
                           PDF
@@ -152,8 +157,17 @@ export function VendorQuoteTable({
                         </Button>
                         {q.quote_file_url ? (
                           <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                            <a href={q.quote_file_url} download target="_blank" rel="noopener noreferrer" title="Download">
-                              <Download className="h-4 w-4" />
+                            <a
+                              href={q.quote_file_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="View"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                openFilePreview({ url: q.quote_file_url!, name: 'Vendor quote' });
+                              }}
+                            >
+                              <Eye className="h-4 w-4" />
                             </a>
                           </Button>
                         ) : null}

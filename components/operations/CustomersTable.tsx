@@ -3,18 +3,38 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { deleteDirectoryCustomer, saveDirectoryCustomer, type DirectoryCustomer } from '@/lib/api/operations';
+import { deleteDirectoryCustomer, getOperationsPipeline, saveDirectoryCustomer, type DirectoryCustomer } from '@/lib/api/operations';
+import { exportCustomersCsv } from '@/components/operations/opsExport';
+import { websiteHref } from '@/components/operations/opsVisual';
 
 export function CustomersTable({ customers, onChanged }: { customers: DirectoryCustomer[]; onChanged: () => void }) {
   const [company, setCompany] = useState('');
   const [contact, setContact] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const saveMut = useMutation({
-    mutationFn: () => saveDirectoryCustomer({ company_name: company.trim(), contact_name: contact.trim() || null, email: email.trim() || null, phone: phone.trim() || null }, editing || undefined),
-    onSuccess: () => { setCompany(''); setContact(''); setPhone(''); setEmail(''); setEditing(null); onChanged(); },
+    mutationFn: () => saveDirectoryCustomer({
+      company_name: company.trim(),
+      contact_name: contact.trim() || null,
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      website: website.trim() || null,
+    }, editing || undefined),
+    onSuccess: () => { setCompany(''); setContact(''); setPhone(''); setEmail(''); setWebsite(''); setEditing(null); onChanged(); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const exportMut = useMutation({
+    mutationFn: async () => {
+      const full = await getOperationsPipeline(true);
+      return exportCustomersCsv(full.inquiries, customers, filtered);
+    },
+    onSuccess: (count) => {
+      if (count) toast.success(`Exported ${count} inquir${count === 1 ? 'y' : 'ies'}`);
+      else toast.error('No inquiries to export');
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const deleteMut = useMutation({
@@ -55,6 +75,7 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
           <input className="field" value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Contact person" aria-label="Contact person" />
           <input className="field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" aria-label="Customer email" />
           <input className="field" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+44 …" aria-label="Customer phone" />
+          <input className="field" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="Website" aria-label="Customer website" />
           <button type="submit" className="btn pri" disabled={saveMut.isPending || company.trim().length < 2}>
             {editing ? 'Update customer' : 'Save customer'}
           </button>
@@ -74,12 +95,16 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
           </button>
         ) : null}
         <span className="hint">{filtered.length} of {customers.length}</span>
+        <span className="spacer" style={{ flex: 1 }} />
+        <button className="btn sm" type="button" disabled={exportMut.isPending} onClick={() => exportMut.mutate()}>
+          {exportMut.isPending ? 'Exporting…' : 'Export CSV'}
+        </button>
       </div>
       <div className="panel tbl-wrap">
         <table>
           <thead>
             <tr>
-              {['Customer company', 'Contact person', 'Email', 'Phone', 'Inquiries', ''].map((heading) => (
+              {['Customer company', 'Contact person', 'Email', 'Phone', 'Website', 'Inquiries', ''].map((heading) => (
                 <th key={heading || 'actions'}>{heading}</th>
               ))}
             </tr>
@@ -87,7 +112,7 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="hint" style={{ textAlign: 'center', padding: 24 }}>
+                <td colSpan={7} className="hint" style={{ textAlign: 'center', padding: 24 }}>
                   {customers.length && search
                     ? 'No customers match that search.'
                     : 'No customers yet. Add one above, or create an inquiry with the company filled in.'}
@@ -100,6 +125,7 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
                 <td>{customer.contact_name || '—'}</td>
                 <td className="mono">{customer.email || '—'}</td>
                 <td className="mono">{customer.phone || '—'}</td>
+                <td>{customer.website ? <a href={websiteHref(customer.website)} target="_blank" rel="noreferrer">{customer.website}</a> : '—'}</td>
                 <td className="num">{customer.inquiries}</td>
                 <td>
                   <div className="acts">
@@ -112,6 +138,7 @@ export function CustomersTable({ customers, onChanged }: { customers: DirectoryC
                         setContact(customer.contact_name || '');
                         setPhone(customer.phone || '');
                         setEmail(customer.email || '');
+                        setWebsite(customer.website || '');
                       }}
                     >
                       Edit

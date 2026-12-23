@@ -1,4 +1,5 @@
 import type { PipelineInquiry } from '@/lib/api/operations';
+import { INCOTERMS } from '@/lib/inquiryParser';
 
 export const AGENT_MODES = ['Air', 'Ocean', 'Land'] as const;
 export type AgentMode = (typeof AGENT_MODES)[number];
@@ -37,6 +38,52 @@ export function formatRoute(inquiry: Pick<PipelineInquiry, 'route' | 'title' | '
   if (prose) return prose.slice(0, 60);
   const message = lines.join(' ').replace(/^(dear|hi|hello|good)\b[^.]{0,40}/i, '').trim();
   return (message || pool.find((line) => !NOISE.test(line)) || '').slice(0, 60);
+}
+
+export function websiteHref(website: string) {
+  return /^https?:\/\//i.test(website) ? website : `https://${website}`;
+}
+
+const INCOTERM_RE = new RegExp(`\\b(${INCOTERMS.join('|')})\\b`, 'i');
+const MODE_RE = /\b(air|ocean|sea|land|road|truck|rail|courier|fcl|lcl)\b/i;
+
+/**
+ * Reads From, To, Mode, Incoterm and Commodity back out of the requirement text the intake
+ * form writes ("Origin → Destination · Mode · Incoterm" then a cargo line). Blank when absent.
+ */
+export function parseInquiryRoute(inquiry: Pick<PipelineInquiry, 'title' | 'requirement'>) {
+  const out = { from: '', to: '', mode: '', incoterm: '', commodity: '' };
+  const lines = (inquiry.requirement || '').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const pool = [...lines, String(inquiry.title || '').trim()].filter(Boolean);
+  const routeIndex = pool.findIndex((line) => /→|->/.test(line));
+  if (routeIndex < 0) {
+    const lane = String(inquiry.title || '').match(/^(.{2,60}?)\s+to\s+(.{2,60})$/i);
+    if (lane) {
+      out.from = lane[1].trim();
+      out.to = lane[2].trim();
+    }
+    const text = pool.join(' ');
+    out.incoterm = text.match(INCOTERM_RE)?.[1].toUpperCase() || '';
+    const mode = text.match(MODE_RE)?.[0] || '';
+    out.mode = /^[fl]cl$/i.test(mode) ? mode.toUpperCase() : mode.charAt(0).toUpperCase() + mode.slice(1).toLowerCase();
+    return out;
+  }
+
+  const [lane, ...rest] = pool[routeIndex].split(' · ').map((part) => part.trim());
+  const [from, to] = lane.split(/\s*(?:→|->)\s*/);
+  out.from = (from || '').trim();
+  out.to = (to || '').trim();
+  for (const part of rest) {
+    const term = part.match(INCOTERM_RE);
+    if (term && !out.incoterm) out.incoterm = term[1].toUpperCase();
+    else if (MODE_RE.test(part) && !out.mode) out.mode = part;
+  }
+
+  const cargo = routeIndex < lines.length ? lines[routeIndex + 1] : '';
+  if (cargo && (cargo.includes(' · ') || cargo.length <= 60)) {
+    out.commodity = cargo.split(' · ')[0].trim();
+  }
+  return out;
 }
 
 export function inquiryDayKey(iso?: string | null) {

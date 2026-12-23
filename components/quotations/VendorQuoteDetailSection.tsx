@@ -10,6 +10,7 @@ import { QUOTATION_CURRENCIES } from '@/types/quotations';
 import { getVendors } from '@/lib/api/vendors';
 import { pickFiles, uploadCrmFile } from '@/lib/api/storage';
 import { Upload, FileText, X } from 'lucide-react';
+import { openFilePreview } from '@/components/files/FilePreview';
 import { notifyQuotationError } from '@/lib/quotation-notify';
 
 type VendorLite = { id: string; vendor_name: string; contact_email?: string | null };
@@ -297,6 +298,10 @@ export function VendorQuoteDetailSection({
               href={form.quote_file_url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => {
+                e.preventDefault();
+                openFilePreview({ url: form.quote_file_url!, name: 'Vendor quote' });
+              }}
               className="mt-2 inline-flex items-center gap-1.5 text-sm text-blue-500 hover:underline"
             >
               <FileText className="h-4 w-4 shrink-0" />

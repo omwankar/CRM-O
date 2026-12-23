@@ -3,8 +3,9 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { deleteDirectoryAgent, saveDirectoryAgent, type DirectoryAgent } from '@/lib/api/operations';
-import { AGENT_MODES, agentCountries, matchesAgentFilter } from '@/components/operations/opsVisual';
+import { deleteDirectoryAgent, getOperationsPipeline, saveDirectoryAgent, type DirectoryAgent } from '@/lib/api/operations';
+import { AGENT_MODES, agentCountries, matchesAgentFilter, websiteHref } from '@/components/operations/opsVisual';
+import { exportAgentsCsv } from '@/components/operations/opsExport';
 
 export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; onChanged: () => void }) {
   const [company, setCompany] = useState('');
@@ -13,6 +14,7 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
   const [email, setEmail] = useState('');
   const [country, setCountry] = useState('');
   const [mode, setMode] = useState('');
+  const [website, setWebsite] = useState('');
   const [filterCountry, setFilterCountry] = useState('');
   const [filterMode, setFilterMode] = useState('');
   const [search, setSearch] = useState('');
@@ -26,8 +28,20 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
       phone: phone.trim() || null,
       country: country.trim() || null,
       mode: mode || null,
+      website: website.trim() || null,
     }, editing || undefined),
-    onSuccess: () => { setCompany(''); setContact(''); setPhone(''); setEmail(''); setCountry(''); setMode(''); setEditing(null); onChanged(); },
+    onSuccess: () => { setCompany(''); setContact(''); setPhone(''); setEmail(''); setCountry(''); setMode(''); setWebsite(''); setEditing(null); onChanged(); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const exportMut = useMutation({
+    mutationFn: async () => {
+      const full = await getOperationsPipeline(true);
+      return exportAgentsCsv(full.inquiries, agents, groups.flat(), full.customers || []);
+    },
+    onSuccess: (count) => {
+      if (count) toast.success(`Exported ${count} agent row${count === 1 ? '' : 's'}`);
+      else toast.error('No agent requests to export');
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const deleteMut = useMutation({
@@ -89,6 +103,7 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
             <option value="">Mode</option>
             {AGENT_MODES.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
+          <input className="field" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="Website" aria-label="Website" />
           <button type="submit" className="btn pri" disabled={saveMut.isPending || company.trim().length < 2}>
             {editing ? 'Update contact' : 'Save contact'}
           </button>
@@ -131,12 +146,16 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
           </button>
         ) : null}
         <span className="hint">{groups.reduce((count, list) => count + list.length, 0)} of {agents.length}</span>
+        <span className="spacer" style={{ flex: 1 }} />
+        <button className="btn sm" type="button" disabled={exportMut.isPending || !agents.length} onClick={() => exportMut.mutate()}>
+          {exportMut.isPending ? 'Exporting…' : 'Export CSV'}
+        </button>
       </div>
       <div className="panel tbl-wrap">
         <table>
           <thead>
             <tr>
-              {['Company', 'Contact person', 'Country', 'Mode', 'Email', 'Phone', 'Requests', 'Rates', 'Chosen best', ''].map((heading) => (
+              {['Company', 'Contact person', 'Country', 'Mode', 'Email', 'Phone', 'Website', 'Requests', 'Rates', 'Chosen best', ''].map((heading) => (
                 <th key={heading || 'actions'}>{heading}</th>
               ))}
             </tr>
@@ -144,7 +163,7 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
           <tbody>
             {groups.length === 0 ? (
               <tr>
-                <td colSpan={10} className="hint" style={{ textAlign: 'center', padding: 24 }}>
+                <td colSpan={11} className="hint" style={{ textAlign: 'center', padding: 24 }}>
                   {agents.length && (filterCountry || filterMode || search)
                     ? 'No agents match that search.'
                     : 'No agents yet. Add your first agent above, or add one on an inquiry.'}
@@ -160,6 +179,7 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
                   <td>{agent.mode || '—'}</td>
                   <td className="mono">{agent.email || '—'}</td>
                   <td className="mono">{agent.phone || '—'}</td>
+                  <td>{agent.website ? <a href={websiteHref(agent.website)} target="_blank" rel="noreferrer">{agent.website}</a> : '—'}</td>
                   <td className="num">{index === 0 ? agent.requests : ''}</td>
                   <td className="num">{index === 0 ? agent.rates : ''}</td>
                   <td className="num">{index === 0 ? agent.chosen : ''}</td>
@@ -176,6 +196,7 @@ export function AgentsTable({ agents, onChanged }: { agents: DirectoryAgent[]; o
                           setEmail(agent.email || '');
                           setCountry(agent.country || '');
                           setMode(agent.mode || '');
+                          setWebsite(agent.website || '');
                         }}
                       >
                         Edit

@@ -53,7 +53,32 @@ export const SHIPMENT_MILESTONES = [
 
 export type ShipmentMilestone = (typeof SHIPMENT_MILESTONES)[number]['id'];
 
-export const SHIPMENT_DOC_TYPES = ['Booking confirmation', 'AWB/BL', 'Commercial invoice', 'Packing list', 'Other'] as const;
+export const SHIPMENT_DOC_TYPES = ['Booking confirmation', 'AWB/BL', 'Commercial invoice', 'Invoice', 'Packing list', 'Other'] as const;
+
+export const PARTY_ROLES = [
+  { id: 'client', label: 'Client' },
+  { id: 'origin_agent', label: 'Origin agent' },
+  { id: 'destination_agent', label: 'Destination agent' },
+] as const;
+
+export type PartyRole = (typeof PARTY_ROLES)[number]['id'];
+
+export type ShipmentParty = {
+  id: string;
+  role: PartyRole;
+  send_id: string | null;
+  company_name: string | null;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  payment_terms: string | null;
+};
+
+export type PartyFields = Pick<ShipmentParty, 'company_name' | 'contact_name' | 'email' | 'phone' | 'payment_terms'>;
+
+export function partyRoleLabel(role?: string | null) {
+  return PARTY_ROLES.find((item) => item.id === role)?.label || 'Party';
+}
 
 export type ShipmentSummary = {
   id: string;
@@ -89,6 +114,8 @@ export type ShipmentDocument = {
   file_name: string;
   file_url: string;
   size: number | null;
+  party_id?: string | null;
+  direction?: 'to' | 'from' | null;
   uploaded_by_name: string | null;
   created_at: string;
 };
@@ -97,6 +124,7 @@ export type ShipmentBundle = {
   shipment: OpsShipment;
   events: ShipmentEvent[];
   documents: ShipmentDocument[];
+  parties: ShipmentParty[];
 };
 
 export function milestoneLabel(id?: string | null) {
@@ -112,6 +140,7 @@ export type PipelineInquiry = {
   stage: string;
   created_at: string;
   prospect_name: string | null;
+  client_email?: string | null;
   client_currency?: string | null;
   standalone_project_name?: string | null;
   client_price_notes?: string | null;
@@ -145,6 +174,7 @@ export type DirectoryAgent = {
   phone?: string | null;
   country?: string | null;
   mode?: string | null;
+  website?: string | null;
   created_at?: string | null;
   requests: number;
   rates: number;
@@ -157,6 +187,7 @@ export type DirectoryCustomer = {
   contact_name?: string | null;
   email?: string | null;
   phone?: string | null;
+  website?: string | null;
   inquiries: number;
 };
 
@@ -238,7 +269,7 @@ export async function deleteOperationsAgentSend(sendId: string) {
   return apiRequest(`/operations/agents/${sendId}`, { method: 'DELETE' });
 }
 
-export async function saveDirectoryAgent(input: { company_name: string; contact_name?: string | null; email?: string | null; phone?: string | null; country?: string | null; mode?: string | null }, id?: string) {
+export async function saveDirectoryAgent(input: { company_name: string; contact_name?: string | null; email?: string | null; phone?: string | null; country?: string | null; mode?: string | null; website?: string | null }, id?: string) {
   return apiRequest(id ? `/operations/directory/${id}` : '/operations/directory', {
     method: id ? 'PUT' : 'POST',
     body: JSON.stringify(input),
@@ -289,7 +320,17 @@ export async function deleteShipmentEvent(id: string, eventId: string) {
   return apiRequest(`/operations/shipments/${id}/events/${eventId}`, { method: 'DELETE' }) as Promise<ShipmentBundle>;
 }
 
-export async function addShipmentDocument(id: string, input: { doc_type: string; file_name: string; file_url: string; size?: number | null }) {
+export async function saveShipmentParty(id: string, input: Partial<PartyFields> & { role?: PartyRole }, partyId?: string) {
+  return apiRequest(partyId ? `/operations/shipments/${id}/parties/${partyId}` : `/operations/shipments/${id}/parties`, {
+    method: partyId ? 'PUT' : 'POST',
+    body: JSON.stringify(input),
+  }) as Promise<ShipmentBundle>;
+}
+
+export async function addShipmentDocument(
+  id: string,
+  input: { doc_type: string; file_name: string; file_url: string; size?: number | null; party_id?: string | null; direction?: 'to' | 'from' | null },
+) {
   return apiRequest(`/operations/shipments/${id}/documents`, {
     method: 'POST',
     body: JSON.stringify(input),
@@ -323,7 +364,7 @@ export async function addOperationsTeam(user_ids: string[]) {
   }) as Promise<{ data: Array<{ id: string; full_name: string; email: string | null }> }>;
 }
 
-export async function saveDirectoryCustomer(input: { company_name: string; contact_name?: string | null; email?: string | null; phone?: string | null }, id?: string) {
+export async function saveDirectoryCustomer(input: { company_name: string; contact_name?: string | null; email?: string | null; phone?: string | null; website?: string | null }, id?: string) {
   return apiRequest(id ? `/operations/customers/${id}` : '/operations/customers', {
     method: id ? 'PUT' : 'POST',
     body: JSON.stringify(input),

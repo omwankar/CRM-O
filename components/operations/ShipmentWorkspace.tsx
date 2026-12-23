@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { pickFiles, uploadCrmFile } from '@/lib/api/storage';
 import {
+  PARTY_ROLES,
   SHIPMENT_DOC_TYPES,
   SHIPMENT_MILESTONES,
   addShipmentDocument,
@@ -13,17 +14,24 @@ import {
   deleteShipmentEvent,
   getInquiryShipment,
   milestoneLabel,
+  partyRoleLabel,
   saveShipmentEvent,
+  saveShipmentParty,
   updateShipment,
   type OpsShipment,
+  type PartyFields,
+  type PartyRole,
   type PipelineInquiry,
   type ShipmentBundle,
+  type ShipmentDocument,
   type ShipmentEvent,
   type ShipmentMilestone,
+  type ShipmentParty,
 } from '@/lib/api/operations';
 import { formatUkDate, formatUkDateTime } from '@/lib/date';
+import { openFilePreview } from '@/components/files/FilePreview';
 
-type Tab = 'shipment' | 'documents' | 'tracking';
+type Tab = 'parties' | 'shipment' | 'documents' | 'tracking';
 
 const OVERVIEW_FIELDS: Array<{ key: keyof OpsShipment; label: string; type?: 'date'; placeholder?: string }> = [
   { key: 'shipment_number', label: 'Shipment no.' },
@@ -57,7 +65,7 @@ export function shipmentStatusText(status?: string | null) {
 
 export function ShipmentWorkspace({ inquiry, onChanged }: { inquiry: PipelineInquiry; onChanged: () => void }) {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>('shipment');
+  const [tab, setTab] = useState<Tab>('parties');
   const queryKey = ['ops-shipment', inquiry.id];
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey,
@@ -89,6 +97,7 @@ export function ShipmentWorkspace({ inquiry, onChanged }: { inquiry: PipelineInq
   }
 
   const { shipment, events, documents } = data;
+  const parties = data.parties || [];
   const reached = SHIPMENT_MILESTONES.findIndex((item) => item.id === shipment.status);
 
   return (
@@ -122,14 +131,15 @@ export function ShipmentWorkspace({ inquiry, onChanged }: { inquiry: PipelineInq
 
       <div className="shiptabs">
         <div className="tabs" role="tablist">
-          {([['shipment', 'Shipment'], ['documents', `Booking & documents (${documents.length})`], ['tracking', `Tracking (${events.length})`]] as const).map(([id, label]) => (
+          {([['parties', 'Parties'], ['shipment', 'Shipment'], ['documents', `Booking & documents (${documents.length})`], ['tracking', `Tracking (${events.length})`]] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
       </div>
 
+      {tab === 'parties' ? <PartiesTab shipmentId={shipment.id} parties={parties} documents={documents} onSaved={apply} /> : null}
       {tab === 'shipment' ? <OverviewTab shipment={shipment} onSaved={apply} /> : null}
-      {tab === 'documents' ? <DocumentsTab shipmentId={shipment.id} documents={documents} onSaved={apply} /> : null}
+      {tab === 'documents' ? <DocumentsTab shipmentId={shipment.id} documents={documents} parties={parties} onSaved={apply} /> : null}
       {tab === 'tracking' ? <TrackingTab shipmentId={shipment.id} events={events} onSaved={apply} /> : null}
     </div>
   );
@@ -189,7 +199,167 @@ function OverviewTab({ shipment, onSaved }: { shipment: OpsShipment; onSaved: (b
   );
 }
 
-function DocumentsTab({ shipmentId, documents, onSaved }: { shipmentId: string; documents: ShipmentBundle['documents']; onSaved: (bundle: ShipmentBundle) => void }) {
+const PARTY_FIELDS: Array<{ key: keyof PartyFields; label: string; placeholder?: string; wide?: boolean }> = [
+  { key: 'company_name', label: 'Company' },
+  { key: 'contact_name', label: 'Contact name' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'payment_terms', label: 'Payment terms', placeholder: 'e.g. 30 days from invoice, 50% advance', wide: true },
+];
+
+function partyForm(party?: ShipmentParty): Record<keyof PartyFields, string> {
+  return {
+    company_name: party?.company_name || '',
+    contact_name: party?.contact_name || '',
+    email: party?.email || '',
+    phone: party?.phone || '',
+    payment_terms: party?.payment_terms || '',
+  };
+}
+
+function invoiceLabel(doc: ShipmentDocument, parties: ShipmentParty[]) {
+  const party = parties.find((item) => item.id === doc.party_id);
+  if (!party) return null;
+  const who = party.company_name || partyRoleLabel(party.role);
+  return doc.direction === 'from' ? `From ${who}` : doc.direction === 'to' ? `To ${who}` : who;
+}
+
+function PartiesTab({ shipmentId, parties, documents, onSaved }: { shipmentId: string; parties: ShipmentParty[]; documents: ShipmentDocument[]; onSaved: (bundle: ShipmentBundle) => void }) {
+  return (
+    <div className="sec">
+      <div className="sec-h">
+        <h3>Parties</h3>
+        <span className="hint">Filled from the inquiry client and the best-selected agents. Edit anything that changed.</span>
+      </div>
+      {PARTY_ROLES.map((role) => (
+        <PartyCard
+          key={role.id}
+          shipmentId={shipmentId}
+          role={role.id}
+          party={parties.find((item) => item.role === role.id)}
+          documents={documents}
+          onSaved={onSaved}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PartyCard({ shipmentId, role, party, documents, onSaved }: { shipmentId: string; role: PartyRole; party?: ShipmentParty; documents: ShipmentDocument[]; onSaved: (bundle: ShipmentBundle) => void }) {
+  const [form, setForm] = useState(() => partyForm(party));
+
+  useEffect(() => {
+    setForm(partyForm(party));
+  }, [party]);
+
+  const saved = partyForm(party);
+  const dirty = PARTY_FIELDS.some((field) => saved[field.key] !== form[field.key]);
+  const invoices = party ? documents.filter((doc) => doc.party_id === party.id) : [];
+
+  const saveMut = useMutation({
+    mutationFn: () => saveShipmentParty(shipmentId, party ? form : { role, ...form }, party?.id),
+    onSuccess: (bundle) => { toast.success(`${partyRoleLabel(role)} saved`); onSaved(bundle); },
+    onError: (err: Error) => toast.error(err.message),
+  });
+  const uploadMut = useMutation({
+    mutationFn: async (direction: 'to' | 'from') => {
+      if (!party) throw new Error('Save this party first');
+      const files = await pickFiles({ multiple: true });
+      if (!files.length) return null;
+      let bundle: ShipmentBundle | null = null;
+      for (const file of files) {
+        const uploaded = await uploadCrmFile(`ops-shipments/${shipmentId}`, file);
+        bundle = await addShipmentDocument(shipmentId, {
+          doc_type: 'Invoice',
+          file_name: uploaded.file_name || file.name,
+          file_url: uploaded.url,
+          size: uploaded.size ?? file.size,
+          party_id: party.id,
+          direction,
+        });
+      }
+      return bundle;
+    },
+    onSuccess: (bundle) => {
+      if (!bundle) return;
+      toast.success('Invoice added');
+      onSaved(bundle);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+  const deleteMut = useMutation({
+    mutationFn: (docId: string) => deleteShipmentDocument(shipmentId, docId),
+    onSuccess: (bundle) => { toast.success('Invoice removed'); onSaved(bundle); },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  return (
+    <div className="partycard">
+      <div className="ph">
+        <h4>{partyRoleLabel(role)}</h4>
+        {!party ? <span className="hint">No one picked yet</span> : null}
+      </div>
+      <div className="shipgrid">
+        {PARTY_FIELDS.map((field) => (
+          <label key={field.key} htmlFor={`pty-${role}-${field.key}`} className={field.wide ? 'wide' : undefined}>
+            <span className="lbl">{field.label}</span>
+            {field.key === 'payment_terms' ? (
+              <textarea
+                id={`pty-${role}-${field.key}`}
+                className="field"
+                value={form[field.key]}
+                placeholder={field.placeholder}
+                onChange={(event) => setForm((prev) => ({ ...prev, [field.key]: event.target.value }))}
+              />
+            ) : (
+              <input
+                id={`pty-${role}-${field.key}`}
+                className="field"
+                type={field.key === 'email' ? 'email' : 'text'}
+                value={form[field.key]}
+                placeholder={field.placeholder}
+                onChange={(event) => setForm((prev) => ({ ...prev, [field.key]: event.target.value }))}
+              />
+            )}
+          </label>
+        ))}
+      </div>
+      <div style={{ marginTop: 10, display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <button className="btn sm ghost" type="button" disabled={!dirty || saveMut.isPending} onClick={() => setForm(partyForm(party))}>Reset</button>
+        <button className="btn sm pri" type="button" disabled={!dirty || saveMut.isPending} onClick={() => saveMut.mutate()}>
+          {saveMut.isPending ? 'Saving…' : party ? 'Save' : `Add ${partyRoleLabel(role).toLowerCase()}`}
+        </button>
+      </div>
+      <div className="partyinv">
+        <div className="ph" style={{ marginBottom: 0 }}>
+          <span className="lbl">Invoices</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button className="btn sm" type="button" disabled={!party || uploadMut.isPending} onClick={() => uploadMut.mutate('to')}>Invoice to them</button>
+            <button className="btn sm" type="button" disabled={!party || uploadMut.isPending} onClick={() => uploadMut.mutate('from')}>Invoice from them</button>
+          </div>
+        </div>
+        {invoices.length ? (
+          <ul>
+            {invoices.map((doc) => (
+              <li key={doc.id}>
+                <span style={{ minWidth: 0 }}>
+                  <span className="pill">{doc.direction === 'from' ? 'From them' : 'To them'}</span>{' '}
+                  <a href={doc.file_url} target="_blank" rel="noreferrer" onClick={(event) => { event.preventDefault(); openFilePreview({ url: doc.file_url, name: doc.file_name }); }}>{doc.file_name}</a>
+                  <span className="hint"> · {formatUkDate(doc.created_at)}</span>
+                </span>
+                <button className="btn sm ghost" type="button" disabled={deleteMut.isPending} onClick={() => { if (confirm('Remove this invoice?')) deleteMut.mutate(doc.id); }}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint" style={{ margin: '6px 0 0' }}>{party ? 'No invoices yet.' : 'Add this party to attach invoices.'}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DocumentsTab({ shipmentId, documents, parties, onSaved }: { shipmentId: string; documents: ShipmentBundle['documents']; parties: ShipmentParty[]; onSaved: (bundle: ShipmentBundle) => void }) {
   const [docType, setDocType] = useState<string>(SHIPMENT_DOC_TYPES[0]);
   const [removing, setRemoving] = useState<string | null>(null);
 
@@ -238,9 +408,12 @@ function DocumentsTab({ shipmentId, documents, onSaved }: { shipmentId: string; 
           <tbody>
             {documents.map((doc) => (
               <tr key={doc.id}>
-                <td><span className="pill">{doc.doc_type}</span></td>
+                <td>
+                  <span className="pill">{doc.doc_type}</span>
+                  {invoiceLabel(doc, parties) ? <div className="hint">{invoiceLabel(doc, parties)}</div> : null}
+                </td>
                 <td className="fname">
-                  <a href={doc.file_url} target="_blank" rel="noreferrer">{doc.file_name}</a>
+                  <a href={doc.file_url} target="_blank" rel="noreferrer" onClick={(event) => { event.preventDefault(); openFilePreview({ url: doc.file_url, name: doc.file_name }); }}>{doc.file_name}</a>
                   {doc.size ? <span className="hint"> · {formatSize(doc.size)}</span> : null}
                 </td>
                 <td className="hint">{formatUkDateTime(doc.created_at)}{doc.uploaded_by_name ? ` · ${doc.uploaded_by_name}` : ''}</td>

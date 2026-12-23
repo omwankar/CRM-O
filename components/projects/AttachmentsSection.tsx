@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { FileText, FileImage, FileSpreadsheet, X, Upload } from 'lucide-react';
 import { ProjectAttachment } from '@/types/projects';
 import { pickFiles, resolveStorageUrl } from '@/lib/api/storage';
+import { openFilePreview } from '@/components/files/FilePreview';
 
 interface AttachmentsSectionProps {
   attachments: ProjectAttachment[];
@@ -94,7 +95,7 @@ export function AttachmentsSection({
                   className="flex items-center gap-1.5 hover:underline"
                   onClick={async (e) => {
                     e.preventDefault();
-                    window.open(await resolveStorageUrl(attachment.file_url), '_blank');
+                    openFilePreview({ url: await resolveStorageUrl(attachment.file_url), name: attachment.file_name });
                   }}
                 >
                   <Icon className="h-3.5 w-3.5" />

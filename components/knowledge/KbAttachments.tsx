@@ -17,7 +17,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { CanWrite } from '@/components/auth/Can';
-import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import { Eye, FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import { openFilePreview } from '@/components/files/FilePreview';
 import { toast } from 'sonner';
 import { deleteKbAttachment, uploadKbAttachmentFile } from '@/lib/api/knowledge';
 import type { KbArticleAttachment } from '@/types/workplace';
@@ -34,8 +35,8 @@ function formatSize(bytes?: number | null) {
   return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
 }
 
-async function downloadAttachment(path: string) {
-  window.open(await resolveStorageUrl(path), '_blank');
+async function previewAttachment(path: string, name: string) {
+  openFilePreview({ url: await resolveStorageUrl(path), name });
 }
 
 export function KbAttachments({
@@ -129,9 +130,10 @@ export function KbAttachments({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => downloadAttachment(a.storage_path)}
+                  title="View"
+                  onClick={() => previewAttachment(a.storage_path, a.file_name)}
                 >
-                  <Download className="w-4 h-4" />
+                  <Eye className="w-4 h-4" />
                 </Button>
                 <CanWrite>
                   <AlertDialog>

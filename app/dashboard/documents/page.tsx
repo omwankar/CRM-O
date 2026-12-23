@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getDocuments, deleteDocument } from '@/lib/api/documents';
 import { resolveStorageUrl } from '@/lib/api/storage';
+import { openFilePreview } from '@/components/files/FilePreview';
 import { Plus, Search, Download, FileText, Trash2 } from 'lucide-react';
 import { CanWrite } from '@/components/auth/Can';
 
@@ -38,8 +39,8 @@ export default function DocumentsPage() {
       )
     : documents;
 
-  const downloadFile = async (path: string) => {
-    window.open(await resolveStorageUrl(path), '_blank');
+  const downloadFile = async (path: string, name?: string) => {
+    openFilePreview({ url: await resolveStorageUrl(path), name });
   };
 
   const handleDelete = (doc: any) => {
@@ -101,7 +102,7 @@ export default function DocumentsPage() {
                   <p className="text-sm text-muted-foreground">Module: {doc.module || doc.related_table || '-'}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => downloadFile(doc.file_url)}>
+                  <Button variant="ghost" size="sm" onClick={() => downloadFile(doc.file_url, doc.file_name || doc.document_name)}>
                     <Download className="w-4 h-4" />
                   </Button>
                   <CanWrite>
